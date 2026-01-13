@@ -55,14 +55,12 @@ export async function seedBikes() {
   try {
     const snapshot = await getDocs(bikesCollection);
     if (!snapshot.empty) {
-      // We don't want to return an error, just indicate that it's already seeded.
       return { success: true, message: "Database already seeded." };
     }
 
     console.log("Bikes collection is empty, seeding with dummy data...");
     const batch = writeBatch(db);
     DUMMY_BIKES.forEach(bike => {
-      // Firestore will auto-generate an ID if we use .doc() without a path
       const docRef = doc(bikesCollection); 
       batch.set(docRef, bike);
     });
@@ -81,10 +79,11 @@ export async function seedBikes() {
         requestResourceData: DUMMY_BIKES,
       });
       errorEmitter.emit('permission-error', permissionError);
-      return { success: false, error: permissionError.message };
+      // We still return an error message to be displayed in the toast
+      return { success: false, error: "Firestore permission denied. Could not seed database." };
     }
     console.error("An unexpected error occurred during seeding:", error);
-    return { success: false, error: "Failed to seed database." };
+    return { success: false, error: "Failed to seed database due to an unexpected error." };
   }
 }
 
@@ -106,9 +105,9 @@ export async function addBikeAction(bikeData: Omit<Bike, 'id'>) {
                 requestResourceData: bikeData,
             });
             errorEmitter.emit('permission-error', permissionError);
-            return { success: false, error: permissionError.message };
+            return { success: false, error: "Firestore permission denied. Could not add bike." };
         }
         console.error("Error adding bike:", error);
-        return { success: false, error: "Failed to add bike." };
+        return { success: false, error: "Failed to add bike due to an unexpected error." };
     }
 }

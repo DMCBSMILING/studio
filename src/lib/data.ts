@@ -108,4 +108,3 @@ export const getBikeById = async (id: string): Promise<Bike | undefined> => {
   const bikes = await getBikes();
   return bikes.find(b => b.id === id);
 };
-
