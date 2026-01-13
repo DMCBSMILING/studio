@@ -1,5 +1,6 @@
 "use client";
 
+import { useState, useEffect } from "react";
 import type { Bike, ParkingBay, Rental, User } from "@/lib/types";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -17,6 +18,11 @@ type AdminDashboardProps = {
 };
 
 export function AdminDashboard({ bikes: initialBikes, rentals, parkingBays, users }: AdminDashboardProps) {
+  const [isClient, setIsClient] = useState(false);
+
+  useEffect(() => {
+    setIsClient(true);
+  }, []);
 
   const stats = {
     totalBikes: initialBikes.length,
@@ -26,6 +32,11 @@ export function AdminDashboard({ bikes: initialBikes, rentals, parkingBays, user
   };
   
   const initialCenter = parkingBays.length > 0 ? parkingBays[1].location : { lat: 7.0722, lng: 125.6131 };
+
+  if (!isClient) {
+    // Render a loading state or null on the server to avoid hydration mismatch
+    return null;
+  }
 
   return (
     <Tabs defaultValue="overview" className="space-y-4">
