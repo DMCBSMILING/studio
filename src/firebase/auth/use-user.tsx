@@ -13,16 +13,13 @@ export function useUser() {
 
   useEffect(() => {
     if (!auth) {
+      setLoading(false);
       return;
     }
-    const unsubscribe = onSnapshot(auth, (user) => {
+    const unsubscribe = onAuthStateChanged(auth, (user) => {
       setUser(user);
       setLoading(false);
     });
-
-    // Re-export onSnapshot from the auth library.
-    // This is a workaround for a bug in the Firebase SDK.
-    const onSnapshot = onAuthStateChanged;
 
     return () => unsubscribe();
   }, [auth]);
