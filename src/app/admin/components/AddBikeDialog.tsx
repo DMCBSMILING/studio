@@ -80,14 +80,10 @@ export function AddBikeDialog({
       onBikeAdded(result.newBike as Bike);
       onOpenChange(false);
       form.reset();
-    } else {
-       const errorMessage = result.error || "An unknown error occurred.";
-       toast({
-        variant: "destructive",
-        title: "Error adding bike",
-        description: errorMessage,
-      });
-    }
+    } 
+    // The generic error toast that was here has been removed.
+    // The FirestorePermissionError is now handled by the FirebaseErrorListener,
+    // which will display a more detailed and useful error toast.
   };
 
   const { isSubmitting } = form.formState;
