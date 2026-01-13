@@ -1,6 +1,9 @@
-import { collection, getDocs, writeBatch } from 'firebase/firestore';
+
+import { collection, getDocs, writeBatch, doc } from 'firebase/firestore';
 import { db } from '@/firebase/config';
 import type { Bike, Rental, User, ParkingBay } from './types';
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError } from '@/firebase/errors';
 
 // --- DUMMY DATA ---
 
@@ -60,14 +63,30 @@ export const getBikes = async (): Promise<Bike[]> => {
     console.log("Bikes collection is empty, seeding with dummy data...");
     const batch = writeBatch(db);
     DUMMY_BIKES.forEach(bike => {
-      const docRef = collection(db, 'bikes').doc(); // Auto-generate ID
+      const docRef = doc(bikesCollection); // Auto-generate ID
       batch.set(docRef, bike);
     });
-    await batch.commit();
-    
-    // After seeding, fetch again to get the data with IDs.
-    const newSnapshot = await getDocs(bikesCollection);
-    return newSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Bike));
+
+    try {
+        await batch.commit();
+        // After seeding, fetch again to get the data with IDs.
+        const newSnapshot = await getDocs(bikesCollection);
+        return newSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Bike));
+    } catch (error: any) {
+        if (error.code === 'permission-denied') {
+            console.error("Firestore permission error during seeding.");
+            const permissionError = new FirestorePermissionError({
+              path: bikesCollection.path,
+              operation: 'write', // Batch write involves multiple 'set' or 'create' operations
+              requestResourceData: DUMMY_BIKES,
+            });
+            errorEmitter.emit('permission-error', permissionError);
+        } else {
+            console.error("An unexpected error occurred during seeding:", error);
+        }
+        // Return an empty array or handle as appropriate, as seeding failed.
+        return [];
+    }
   }
 
   return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Bike));
