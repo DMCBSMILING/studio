@@ -1,0 +1,130 @@
+{
+  "entities": {
+    "Bike": {
+      "title": "Bike",
+      "description": "Represents an e-bike in the fleet.",
+      "type": "object",
+      "properties": {
+        "model": {
+          "type": "string",
+          "description": "The model name of the bike."
+        },
+        "location": {
+          "type": "object",
+          "properties": {
+            "lat": {
+              "type": "number"
+            },
+            "lng": {
+              "type": "number"
+            }
+          },
+          "required": ["lat", "lng"]
+        },
+        "batteryLevel": {
+          "type": "number",
+          "description": "The battery percentage of the bike."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["available", "rented", "maintenance", "locked"]
+        }
+      },
+      "required": ["model", "location", "batteryLevel", "status"]
+    },
+    "Rental": {
+      "title": "Rental",
+      "description": "Represents a bike rental session.",
+      "type": "object",
+      "properties": {
+        "bikeId": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "startTime": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "expectedEndTime": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "endTime": {
+          "type": ["string", "null"],
+          "format": "date-time"
+        },
+        "cost": {
+          "type": ["number", "null"]
+        }
+      },
+      "required": ["bikeId", "userId", "startTime", "expectedEndTime"]
+    },
+    "User": {
+      "title": "User",
+      "description": "Represents a user of the service.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "avatarUrl": {
+          "type": "string",
+          "format": "uri"
+        }
+      },
+      "required": ["name"]
+    },
+    "ParkingBay": {
+      "title": "ParkingBay",
+      "description": "Represents a parking bay for bikes.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "location": {
+          "type": "object",
+          "properties": {
+            "lat": {
+              "type": "number"
+            },
+            "lng": {
+              "type": "number"
+            }
+          },
+          "required": ["lat", "lng"]
+        },
+        "capacity": {
+          "type": "number"
+        },
+        "currentBikes": {
+          "type": "number"
+        }
+      },
+      "required": ["name", "location", "capacity", "currentBikes"]
+    }
+  },
+  "auth": {
+    "providers": ["anonymous"]
+  },
+  "firestore": {
+    "/bikes/{bikeId}": {
+      "schema": { "$ref": "#/entities/Bike" },
+      "description": "Stores individual bike documents."
+    },
+    "/rentals/{rentalId}": {
+      "schema": { "$ref": "#/entities/Rental" },
+      "description": "Stores individual rental documents."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "Stores user profile information."
+    },
+    "/parkingBays/{parkingBayId}": {
+      "schema": { "$ref": "#/entities/ParkingBay" },
+      "description": "Stores parking bay information."
+    }
+  }
+}
