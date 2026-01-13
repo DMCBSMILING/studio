@@ -6,9 +6,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Lock, Unlock } from "lucide-react";
+import { Lock, PlusCircle, Unlock } from "lucide-react";
 import { lockBike } from "../actions";
 import { useToast } from "@/hooks/use-toast";
+import { AddBikeDialog } from "./AddBikeDialog";
 
 type BikeManagementTableProps = {
   initialBikes: Bike[];
@@ -17,6 +18,7 @@ type BikeManagementTableProps = {
 export function BikeManagementTable({ initialBikes }: BikeManagementTableProps) {
   const [bikes, setBikes] = useState(initialBikes);
   const [locking, setLocking] = useState<string | null>(null);
+  const [isAddBikeOpen, setIsAddBikeOpen] = useState(false);
   const { toast } = useToast();
 
   const handleLockToggle = async (bikeId: string, currentStatus: Bike['status']) => {
@@ -58,48 +60,62 @@ export function BikeManagementTable({ initialBikes }: BikeManagementTableProps) 
     }
   };
 
+  const onBikeAdded = (newBike: Bike) => {
+    setBikes(prevBikes => [newBike, ...prevBikes]);
+    setIsAddBikeOpen(false);
+  };
+
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>E-Bike Fleet</CardTitle>
-        <CardDescription>View and manage all e-bikes in the system.</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Bike ID</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead>Battery</TableHead>
-              <TableHead>Location</TableHead>
-              <TableHead className="text-right">Actions</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {bikes.map(bike => (
-              <TableRow key={bike.id}>
-                <TableCell className="font-medium">{bike.id}</TableCell>
-                <TableCell>
-                  <Badge variant={getStatusVariant(bike.status)} className="capitalize">{bike.status}</Badge>
-                </TableCell>
-                <TableCell>{bike.batteryLevel}%</TableCell>
-                <TableCell>{bike.location.lat.toFixed(4)}, {bike.location.lng.toFixed(4)}</TableCell>
-                <TableCell className="text-right">
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => handleLockToggle(bike.id, bike.status)}
-                    disabled={locking === bike.id}
-                  >
-                    {bike.status === 'locked' ? <Unlock className="h-4 w-4" /> : <Lock className="h-4 w-4" />}
-                    <span className="sr-only">{bike.status === 'locked' ? 'Unlock' : 'Lock'} Bike</span>
-                  </Button>
-                </TableCell>
+    <>
+      <Card>
+        <CardHeader className="flex flex-row items-center justify-between">
+          <div>
+            <CardTitle>E-Bike Fleet</CardTitle>
+            <CardDescription>View and manage all e-bikes in the system.</CardDescription>
+          </div>
+          <Button onClick={() => setIsAddBikeOpen(true)}>
+            <PlusCircle className="mr-2 h-4 w-4" />
+            Add Bike
+          </Button>
+        </CardHeader>
+        <CardContent>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Bike ID</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Battery</TableHead>
+                <TableHead>Location</TableHead>
+                <TableHead className="text-right">Actions</TableHead>
               </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </CardContent>
-    </Card>
+            </TableHeader>
+            <TableBody>
+              {bikes.map(bike => (
+                <TableRow key={bike.id}>
+                  <TableCell className="font-medium">{bike.id}</TableCell>
+                  <TableCell>
+                    <Badge variant={getStatusVariant(bike.status)} className="capitalize">{bike.status}</Badge>
+                  </TableCell>
+                  <TableCell>{bike.batteryLevel}%</TableCell>
+                  <TableCell>{bike.location.lat.toFixed(4)}, {bike.location.lng.toFixed(4)}</TableCell>
+                  <TableCell className="text-right">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => handleLockToggle(bike.id, bike.status)}
+                      disabled={locking === bike.id}
+                    >
+                      {bike.status === 'locked' ? <Unlock className="h-4 w-4" /> : <Lock className="h-4 w-4" />}
+                      <span className="sr-only">{bike.status === 'locked' ? 'Unlock' : 'Lock'} Bike</span>
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
+      <AddBikeDialog open={isAddBikeOpen} onOpenChange={setIsAddBikeOpen} onBikeAdded={onBikeAdded} />
+    </>
   );
 }
