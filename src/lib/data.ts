@@ -55,6 +55,10 @@ const DUMMY_RENTALS: Rental[] = [
 // --- API FUNCTIONS ---
 
 export const getBikes = async (): Promise<Bike[]> => {
+  if (!db) {
+    console.error("Firestore is not initialized.");
+    return [];
+  }
   const bikesCollection = collection(db, 'bikes');
   
   try {
@@ -69,11 +73,24 @@ export const getBikes = async (): Promise<Bike[]> => {
         batch.set(docRef, bike);
       });
       
-      await batch.commit();
-
-      // After seeding, fetch again to get the data with IDs.
-      const newSnapshot = await getDocs(bikesCollection);
-      return newSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Bike));
+      try {
+        await batch.commit();
+        console.log("Successfully seeded bikes collection.");
+        // After seeding, fetch again to get the data with IDs.
+        const newSnapshot = await getDocs(bikesCollection);
+        return newSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Bike));
+      } catch (commitError: any) {
+         if (commitError.code === 'permission-denied') {
+            const permissionError = new FirestorePermissionError({
+              path: 'bikes',
+              operation: 'write', 
+            });
+            errorEmitter.emit('permission-error', permissionError);
+          } else {
+              console.error("An unexpected error occurred during batch commit:", commitError);
+          }
+          return []; // Return empty array on commit error
+      }
     }
     
     return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Bike));
@@ -82,7 +99,7 @@ export const getBikes = async (): Promise<Bike[]> => {
     if (error.code === 'permission-denied') {
       const permissionError = new FirestorePermissionError({
         path: bikesCollection.path,
-        operation: 'list', // This could be 'list' (from getDocs) or 'write' (from batch.commit)
+        operation: 'list',
       });
       errorEmitter.emit('permission-error', permissionError);
     } else {
