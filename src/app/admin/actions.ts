@@ -76,25 +76,26 @@ export async function addBikeAction(formData: FormData) {
     status,
   };
 
+  const bikesCollection = collection(firestore, "bikes");
+  
   try {
-    const bikesCollection = collection(firestore, "bikes");
     const docRef = await addDoc(bikesCollection, newBike);
     revalidatePath("/admin");
     revalidatePath("/dashboard");
     return { success: true, newBike: { id: docRef.id, ...newBike } };
   } catch (error: any) {
-    if (error.code === "permission-denied") {
-      const permissionError = new FirestorePermissionError({
-        path: "bikes",
-        operation: "create",
-        requestResourceData: newBike,
-      } satisfies SecurityRuleContext);
-      errorEmitter.emit("permission-error", permissionError);
+    if (error.code === 'permission-denied') {
+        const permissionError = new FirestorePermissionError({
+          path: bikesCollection.path,
+          operation: 'create',
+          requestResourceData: newBike
+        } satisfies SecurityRuleContext);
+        errorEmitter.emit('permission-error', permissionError);
     }
-    console.error("Error adding bike: ", error);
+    
     return {
       success: false,
-      error: { _root: ["Failed to add bike to the database."] },
+      error: { _root: ["Failed to add bike to the database. Check permissions."] },
     };
   }
 }
