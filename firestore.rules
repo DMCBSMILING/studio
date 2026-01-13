@@ -1,6 +1,35 @@
-{
-  "rules": {
-    ".read": "true",
-    ".write": "true"
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // By default, deny all reads and writes
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Allow authenticated users to read and write to their own user document
+    match /users/{userId} {
+      allow read, update: if request.auth.uid == userId;
+    }
+
+    // Allow authenticated users to read all bikes
+    match /bikes/{bikeId} {
+        allow read: if request.auth != null;
+        // Allow creating/updating bikes for authenticated users
+        // In a real app, you'd likely restrict this to admins
+        allow write: if request.auth != null;
+    }
+
+    // Allow authenticated users to read rentals
+    match /rentals/{rentalId} {
+       allow read: if request.auth != null;
+       // Users can create their own rentals, and update/end them
+       allow write: if request.auth != null && request.resource.data.userId == request.auth.uid;
+    }
+
+     // Allow authenticated users to read parking bays
+    match /parkingBays/{bayId} {
+        allow read: if request.auth != null;
+    }
   }
 }

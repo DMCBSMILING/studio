@@ -1,7 +1,8 @@
-import { ref, get, child } from 'firebase/database';
-import { rtdb } from '@/firebase/config';
+import { collection, doc, getDoc, getDocs, setDoc, writeBatch } from 'firebase/firestore';
+import { db } from '@/firebase/config';
 import type { Bike, Rental, User, ParkingBay } from './types';
 import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError } from '@/firebase/errors';
 
 // --- DUMMY DATA ---
 
@@ -53,27 +54,36 @@ const DUMMY_RENTALS: Rental[] = [
 // --- API FUNCTIONS ---
 
 export const getBikes = async (): Promise<Bike[]> => {
-  if (!rtdb) {
-    console.error("Realtime Database is not initialized.");
+  if (!db) {
+    console.error("Firestore is not initialized.");
     return [];
   }
-  const dbRef = ref(rtdb);
+  const bikesCollection = collection(db, 'bikes');
   
   try {
-    const snapshot = await get(child(dbRef, 'bikes'));
-    if (snapshot.exists()) {
-      const bikesObject = snapshot.val();
-      return Object.keys(bikesObject).map(key => ({
-        id: key,
-        ...bikesObject[key]
-      }));
-    } else {
-      return [];
+    const snapshot = await getDocs(bikesCollection);
+    if (snapshot.empty) {
+        console.log("No bikes found, seeding database...");
+        const batch = writeBatch(db);
+        DUMMY_BIKES.forEach((bike) => {
+            const newBikeRef = doc(collection(db, "bikes"));
+            batch.set(newBikeRef, bike);
+        });
+        await batch.commit();
+        const seededSnapshot = await getDocs(bikesCollection);
+        return seededSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Bike));
     }
+    return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Bike));
   } catch (error: any) {
-    console.error("An unexpected error occurred in getBikes:", error);
-    // In a real app, you might want to handle different error types, 
-    // including permission errors, although RTDB's error objects are different from Firestore's.
+     if (error.code === 'permission-denied') {
+      const permissionError = new FirestorePermissionError({
+        path: bikesCollection.path,
+        operation: 'list',
+      });
+      errorEmitter.emit('permission-error', permissionError);
+    } else {
+        console.error("An unexpected error occurred in getBikes:", error);
+    }
     return []; // Return empty array on error
   }
 };
@@ -105,6 +115,8 @@ export const getRentalByUserId = async (userId: string): Promise<Rental | undefi
 };
 
 export const getBikeById = async (id: string): Promise<Bike | undefined> => {
-  const bikes = await getBikes();
-  return bikes.find(b => b.id === id);
+  if (!db) return undefined;
+  const bikeRef = doc(db, 'bikes', id);
+  const bikeSnap = await getDoc(bikeRef);
+  return bikeSnap.exists() ? { id: bikeSnap.id, ...bikeSnap.data() } as Bike : undefined;
 };

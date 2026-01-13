@@ -8,17 +8,20 @@ import { StatCard } from "@/components/common/StatCard";
 import { BikeManagementTable } from "./BikeManagementTable";
 import { OverdueBikesDetector } from "./OverdueBikesDetector";
 import { useCollection } from "@/firebase/firestore/use-collection";
-import { ref } from "firebase/database";
-import { useDatabase, useUser } from "@/firebase";
+import { useFirestore, useUser } from "@/firebase";
+import { collection, query } from "firebase/firestore";
+import { useMemo } from "react";
 
 export function AdminDashboard() {
-  const rtdb = useDatabase();
+  const db = useFirestore();
   const { user, loading: userLoading } = useUser();
   
-  // Only create the ref if the user is authenticated and the database is available.
-  const bikesRef = !userLoading && user && rtdb ? ref(rtdb, 'bikes') : null;
+  const bikesQuery = useMemo(() => {
+    if (!db || !user) return null;
+    return query(collection(db, 'bikes'));
+  }, [db, user]);
   
-  const { data: bikes } = useCollection<Bike>(bikesRef);
+  const { data: bikes } = useCollection<Bike>(bikesQuery);
 
   const bikeData = bikes || [];
 
@@ -47,7 +50,7 @@ export function AdminDashboard() {
       </TabsContent>
 
       <TabsContent value="management" className="space-y-4">
-        <BikeManagementTable bikesRef={bikesRef} />
+        <BikeManagementTable bikesQuery={bikesQuery} />
       </TabsContent>
 
       <TabsContent value="ai-detector" className="space-y-4">

@@ -1,5 +1,4 @@
 import { initializeApp, getApps, getApp } from 'firebase/app';
-import { getDatabase } from 'firebase/database';
 import { getFirestore } from 'firebase/firestore';
 
 // Replace this with your own Firebase configuration.
@@ -13,7 +12,4 @@ export const firebaseConfig = {
 };
 
 const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
-// The app was using Firestore, but we are switching to Realtime Database.
-// We keep the firestore instance for now to avoid breaking other parts of the app that might still use it implicitly.
 export const db = getFirestore(app);
-export const rtdb = getDatabase(app);
