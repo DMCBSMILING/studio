@@ -1,11 +1,10 @@
+
 "use client";
 
 import { useState, useEffect } from "react";
 import type { Bike, ParkingBay, Rental, User } from "@/lib/types";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Bike as BikeIcon, Users, MapPin, AlertTriangle } from 'lucide-react';
-import { BikeMap } from "@/components/common/BikeMap";
 import { StatCard } from "@/components/common/StatCard";
 import { BikeManagementTable } from "./BikeManagementTable";
 import { OverdueBikesDetector } from "./OverdueBikesDetector";
@@ -31,8 +30,6 @@ export function AdminDashboard({ bikes: initialBikes, rentals, parkingBays, user
     maintenance: initialBikes.filter(b => b.status === 'maintenance' || b.status === 'locked').length,
   };
   
-  const initialCenter = parkingBays.length > 0 ? parkingBays[1].location : { lat: 7.0722, lng: 125.6131 };
-
   if (!isClient) {
     // Render a loading state or null on the server to avoid hydration mismatch
     return null;
@@ -53,15 +50,6 @@ export function AdminDashboard({ bikes: initialBikes, rentals, parkingBays, user
             <StatCard title="Rented Out" value={stats.rented} icon={Users} description="Currently in use" />
             <StatCard title="Issues / Locked" value={stats.maintenance} icon={AlertTriangle} description="Maintenance or locked" color="text-red-500" />
         </div>
-        <Card>
-            <CardHeader>
-                <CardTitle>Live Bike Map</CardTitle>
-                <CardDescription>Real-time location of all e-bike units.</CardDescription>
-            </CardHeader>
-            <CardContent className="h-[500px] w-full">
-                <BikeMap bikes={initialBikes} parkingBays={parkingBays} initialCenter={initialCenter} initialZoom={14} />
-            </CardContent>
-        </Card>
       </TabsContent>
 
       <TabsContent value="management" className="space-y-4">

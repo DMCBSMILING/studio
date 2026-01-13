@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from "react";
@@ -6,7 +7,6 @@ import { calculateRentalCost, formatCurrency, formatRentalDuration } from "@/lib
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Clock, Battery, Tag, Pin } from "lucide-react";
-import { BikeMap } from "@/components/common/BikeMap";
 
 type RentalInfoProps = {
   rental: Rental;
@@ -27,8 +27,8 @@ export function RentalInfo({ rental, bike, parkingBays }: RentalInfoProps) {
   }, [rental.startTime]);
 
   return (
-    <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
-      <div className="lg:col-span-2 grid auto-rows-min gap-8">
+    <div className="grid gap-8">
+      <div className="grid auto-rows-min gap-8">
         <Card className="flex-1">
           <CardHeader>
             <CardTitle>Rental Details</CardTitle>
@@ -90,15 +90,6 @@ export function RentalInfo({ rental, bike, parkingBays }: RentalInfoProps) {
             </ul>
           </CardContent>
         </Card>
-      </div>
-
-      <div className="lg:col-span-1 min-h-[400px] md:min-h-0">
-        <BikeMap
-          bikes={[bike]}
-          parkingBays={parkingBays}
-          initialCenter={bike.location}
-          initialZoom={15}
-        />
       </div>
     </div>
   );
