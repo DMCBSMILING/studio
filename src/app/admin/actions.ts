@@ -70,7 +70,7 @@ export async function addBikeAction(formData: FormData) {
 
   const { model, lat, lng, batteryLevel, status } = parsed.data;
 
-  const newBike = {
+  const newBikeData = {
     model,
     location: { lat, lng },
     batteryLevel,
@@ -80,18 +80,17 @@ export async function addBikeAction(formData: FormData) {
   const bikesCollection = collection(firestore, "bikes");
   
   try {
-    const docRef = await addDoc(bikesCollection, newBike);
+    const docRef = await addDoc(bikesCollection, newBikeData);
     revalidatePath("/admin");
     revalidatePath("/dashboard");
-    return { success: true, newBike: { id: docRef.id, ...newBike } };
+    return { success: true, newBike: { id: docRef.id, ...newBikeData } };
   } catch (error: any) {
     if (error.code === 'permission-denied') {
         const permissionError = new FirestorePermissionError({
           path: bikesCollection.path,
           operation: 'create',
-          requestResourceData: newBike
-        } satisfies SecurityRuleContext);
-        // This will be caught by the listener and shown as a toast
+          requestResourceData: newBikeData
+        });
         errorEmitter.emit('permission-error', permissionError);
     }
     // Return a specific error message so the client knows it failed.
