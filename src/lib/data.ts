@@ -56,40 +56,41 @@ const DUMMY_RENTALS: Rental[] = [
 
 export const getBikes = async (): Promise<Bike[]> => {
   const bikesCollection = collection(db, 'bikes');
-  const snapshot = await getDocs(bikesCollection);
+  
+  try {
+    const snapshot = await getDocs(bikesCollection);
 
-  // If the collection is empty, seed it with dummy data.
-  if (snapshot.empty) {
-    console.log("Bikes collection is empty, seeding with dummy data...");
-    const batch = writeBatch(db);
-    DUMMY_BIKES.forEach(bike => {
-      const docRef = doc(bikesCollection); // Auto-generate ID
-      batch.set(docRef, bike);
-    });
+    // If the collection is empty, seed it with dummy data.
+    if (snapshot.empty) {
+      console.log("Bikes collection is empty, seeding with dummy data...");
+      const batch = writeBatch(db);
+      DUMMY_BIKES.forEach(bike => {
+        const docRef = doc(bikesCollection); // Auto-generate ID
+        batch.set(docRef, bike);
+      });
+      
+      await batch.commit();
 
-    try {
-        await batch.commit();
-        // After seeding, fetch again to get the data with IDs.
-        const newSnapshot = await getDocs(bikesCollection);
-        return newSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Bike));
-    } catch (error: any) {
-        if (error.code === 'permission-denied') {
-            console.error("Firestore permission error during seeding.");
-            const permissionError = new FirestorePermissionError({
-              path: bikesCollection.path,
-              operation: 'write', // Batch write involves multiple 'set' or 'create' operations
-              requestResourceData: DUMMY_BIKES,
-            });
-            errorEmitter.emit('permission-error', permissionError);
-        } else {
-            console.error("An unexpected error occurred during seeding:", error);
-        }
-        // Return an empty array or handle as appropriate, as seeding failed.
-        return [];
+      // After seeding, fetch again to get the data with IDs.
+      const newSnapshot = await getDocs(bikesCollection);
+      return newSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Bike));
     }
-  }
+    
+    return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Bike));
 
-  return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Bike));
+  } catch (error: any) {
+    if (error.code === 'permission-denied') {
+      const permissionError = new FirestorePermissionError({
+        path: bikesCollection.path,
+        operation: 'list', // This could be 'list' (from getDocs) or 'write' (from batch.commit)
+        requestResourceData: DUMMY_BIKES, // For seeding context
+      });
+      errorEmitter.emit('permission-error', permissionError);
+    } else {
+        console.error("An unexpected error occurred in getBikes:", error);
+    }
+    return []; // Return empty array on error
+  }
 };
 
 
