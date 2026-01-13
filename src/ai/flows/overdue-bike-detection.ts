@@ -43,9 +43,9 @@ const detectOverdueBikesPrompt = ai.definePrompt({
 
 Analyze the following rental data (provided as a JSON string):
 
-```json
+\`\`\`json
 {{{rentalData}}}
-```
+\`\`\`
 
 Identify any bikes that are likely to be overdue based on the expectedEndTime and any other relevant factors.
 Consider that the current time is now. Focus on bikes where expectedEndTime has passed.
