@@ -51,28 +51,25 @@ export async function seedBikes() {
   const bikesRef = ref(rtdb, 'bikes');
 
   try {
-    const snapshot = await get(bikesRef);
-    if (snapshot.exists()) {
-      return { success: true, message: "Database already seeded." };
-    }
-
-    console.log("Bikes collection is empty, seeding with dummy data...");
+    // This will create the initial set of bikes.
+    // In a real app, you'd want more robust logic to prevent overwriting.
     const bikesToSeed: { [key: string]: Omit<Bike, 'id'> } = {};
-    DUMMY_BIKES.forEach((bike, index) => {
-      // Generate a unique key for each bike
-      const newBikeRef = push(bikesRef);
-      // Use set on the new ref to add the bike
-      set(newBikeRef, bike);
+    DUMMY_BIKES.forEach((bike) => {
+        // A push key is a good way to generate a unique ID
+        const newBikeRef = push(bikesRef);
+        if (newBikeRef.key) {
+            bikesToSeed[newBikeRef.key] = bike;
+        }
     });
-    
-    console.log(`Successfully seeded ${DUMMY_BIKES.length} bikes.`);
+
+    await set(bikesRef, bikesToSeed);
     
     revalidatePath("/admin");
     return { success: true, count: DUMMY_BIKES.length };
 
   } catch (error: any) {
     console.error("An unexpected error occurred during seeding:", error);
-    return { success: false, error: "Failed to seed database due to an unexpected error." };
+    return { success: false, error: "Failed to seed database due to an unexpected error. " + error.message };
   }
 }
 

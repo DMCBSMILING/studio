@@ -1,7 +1,26 @@
 
 {
   "rules": {
-    ".read": "auth != null",
-    ".write": "auth != null"
+    "bikes": {
+      ".read": "auth != null",
+      // Allow seeding only if data does not exist yet
+      ".write": "!data.exists() && auth != null",
+      "$bikeId": {
+        // Allow creating new bikes and updating existing ones
+        ".write": "auth != null"
+      }
+    },
+    "rentals": {
+      ".read": "auth != null",
+      ".write": "auth != null"
+    },
+    "users": {
+      ".read": "auth != null",
+      ".write": "auth != null"
+    },
+     "parkingBays": {
+      ".read": "auth != null",
+      ".write": "auth != null"
+    }
   }
 }

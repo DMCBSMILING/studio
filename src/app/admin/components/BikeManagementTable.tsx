@@ -26,7 +26,7 @@ export function BikeManagementTable() {
   const [isAddBikeDialogOpen, setAddBikeDialogOpen] = useState(false);
 
   useEffect(() => {
-    // If the collection is not loading and is empty, seed it.
+    // If the collection is not loading and is empty after the initial fetch, seed it.
     if (!isLoading && (!bikes || bikes.length === 0)) {
       seedBikes().then((result) => {
         if (result.success && result.count) {
@@ -146,7 +146,7 @@ export function BikeManagementTable() {
           </Table>
             {(!isLoading && (!bikes || bikes.length === 0)) && (
                 <div className="text-center py-10 text-muted-foreground">
-                    No bikes in the fleet. Your database will be seeded shortly if it's empty.
+                    No bikes in the fleet. If your database is empty, it will be seeded shortly.
                 </div>
             )}
         </CardContent>
