@@ -80,10 +80,11 @@ export function AddBikeDialog({
       onBikeAdded(result.newBike as Bike);
       onOpenChange(false);
       form.reset();
-    } 
-    // The generic error toast that was here has been removed.
-    // The FirestorePermissionError is now handled by the FirebaseErrorListener,
-    // which will display a more detailed and useful error toast.
+    } else if (!result.success) {
+        // The error is now handled by the FirebaseErrorListener, which will display a more detailed and useful error toast.
+        // We don't need a generic error toast here anymore. If there was a validation error or other server error,
+        // it would be emitted and caught by the listener.
+    }
   };
 
   const { isSubmitting } = form.formState;

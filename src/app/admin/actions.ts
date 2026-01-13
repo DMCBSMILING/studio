@@ -93,7 +93,7 @@ export async function addBikeAction(formData: FormData) {
         // This will be caught by the listener and shown as a toast
         errorEmitter.emit('permission-error', permissionError);
     }
-    // Return a specific error message
-    return { success: false, error: "Failed to add bike to the database. Check permissions." };
+    // Return a specific error message so the client knows it failed.
+    return { success: false, error: error.message || "Failed to add bike to the database. Check permissions." };
   }
 }
