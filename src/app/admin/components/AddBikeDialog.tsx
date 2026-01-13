@@ -78,6 +78,7 @@ export function AddBikeDialog({
         description: `Bike ${data.model} has been successfully added.`,
       });
       onBikeAdded(result.newBike as Bike);
+      onOpenChange(false);
       form.reset();
     } else {
        const errorMessage = result.error || "An unknown error occurred.";
