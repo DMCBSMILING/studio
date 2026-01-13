@@ -63,7 +63,7 @@ export async function addBikeAction(formData: FormData) {
   if (!parsed.success) {
     return {
       success: false,
-      error: parsed.error.flatten().fieldErrors,
+      error: "Invalid data provided.",
     };
   }
 
@@ -78,25 +78,23 @@ export async function addBikeAction(formData: FormData) {
 
   const bikesCollection = collection(firestore, "bikes");
   
-  addDoc(bikesCollection, newBike).then(docRef => {
+  try {
+    const docRef = await addDoc(bikesCollection, newBike);
     revalidatePath("/admin");
     revalidatePath("/dashboard");
-    // Not returning the new bike here to the client action, 
-    // as it's not strictly necessary for the current UI.
-  }).catch(error => {
+    return { success: true, newBike: { id: docRef.id, ...newBike } };
+  } catch (error: any) {
+    console.error("Error adding bike to Firestore: ", error);
     if (error.code === 'permission-denied') {
         const permissionError = new FirestorePermissionError({
           path: bikesCollection.path,
           operation: 'create',
           requestResourceData: newBike
         } satisfies SecurityRuleContext);
+        // This will be caught by the listener and shown as a toast
         errorEmitter.emit('permission-error', permissionError);
     }
-  });
-
-  // Since we are not awaiting, we can't return the docRef.id here.
-  // The UI will optimistically update or rely on revalidation.
-  // We return a success message assuming the write will eventually succeed,
-  // and the error handler will catch permissions issues.
-  return { success: true };
+    // Return a specific error message
+    return { success: false, error: "Failed to add bike to the database. Check permissions." };
+  }
 }
