@@ -6,8 +6,16 @@ import {
   FirebaseProvider,
   type FirebaseContextValue,
 } from '@/firebase/provider';
+import { useAnonymousAuth } from './auth/use-anonymous-auth';
 
 let app: FirebaseContextValue;
+
+function AuthProvider({ children }: { children: ReactNode }) {
+  // This hook will ensure the user is signed in anonymously.
+  useAnonymousAuth();
+  return <>{children}</>;
+}
+
 
 export function FirebaseClientProvider({ children }: { children: ReactNode }) {
   const value = useMemo(() => {
@@ -17,5 +25,11 @@ export function FirebaseClientProvider({ children }: { children: ReactNode }) {
     return app;
   }, []);
 
-  return <FirebaseProvider value={value}>{children}</FirebaseProvider>;
+  return (
+    <FirebaseProvider value={value}>
+      <AuthProvider>
+        {children}
+      </AuthProvider>
+    </FirebaseProvider>
+  );
 }
