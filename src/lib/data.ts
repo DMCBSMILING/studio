@@ -1,3 +1,5 @@
+import { collection, getDocs, writeBatch } from 'firebase/firestore';
+import { db } from '@/firebase/config';
 import type { Bike, Rental, User, ParkingBay } from './types';
 
 // --- DUMMY DATA ---
@@ -16,13 +18,13 @@ const DUMMY_PARKING_BAYS: ParkingBay[] = [
     { id: 'bay-3', name: 'Gaisano Mall of Davao', location: { lat: 7.0815, lng: 125.6111 }, capacity: 25, currentBikes: 12 },
 ];
 
-const DUMMY_BIKES: Bike[] = [
-  { id: 'bike-001', model: 'CityCruiser X', location: { lat: 7.0730, lng: 125.6135 }, batteryLevel: 88, status: 'available' },
-  { id: 'bike-002', model: 'EcoRide Plus', location: { lat: 7.0950, lng: 125.6330 }, batteryLevel: 100, status: 'available' },
-  { id: 'bike-003', model: 'UrbanGlide-X', location: { lat: 7.0810, lng: 125.6115 }, batteryLevel: 65, status: 'rented' },
-  { id: 'bike-004', model: 'CityCruiser X', location: { lat: 7.0725, lng: 125.6125 }, batteryLevel: 45, status: 'maintenance' },
-  { id: 'bike-005', model: 'EcoRide Plus', location: { lat: 7.0940, lng: 125.6340 }, batteryLevel: 92, status: 'available' },
-  { id: 'bike-006', model: 'Nighthawk Pro', location: { lat: 7.0800, lng: 125.6100 }, batteryLevel: 15, status: 'locked' },
+const DUMMY_BIKES: Omit<Bike, 'id'>[] = [
+  { model: 'CityCruiser X', location: { lat: 7.0730, lng: 125.6135 }, batteryLevel: 88, status: 'available' },
+  { model: 'EcoRide Plus', location: { lat: 7.0950, lng: 125.6330 }, batteryLevel: 100, status: 'available' },
+  { model: 'UrbanGlide-X', location: { lat: 7.0810, lng: 125.6115 }, batteryLevel: 65, status: 'rented' },
+  { model: 'CityCruiser X', location: { lat: 7.0725, lng: 125.6125 }, batteryLevel: 45, status: 'maintenance' },
+  { model: 'EcoRide Plus', location: { lat: 7.0940, lng: 125.6340 }, batteryLevel: 92, status: 'available' },
+  { model: 'Nighthawk Pro', location: { lat: 7.0800, lng: 125.6100 }, batteryLevel: 15, status: 'locked' },
 ];
 
 const DUMMY_RENTALS: Rental[] = [
@@ -47,42 +49,57 @@ const DUMMY_RENTALS: Rental[] = [
 ];
 
 
-// --- MOCK API FUNCTIONS ---
-
-// We are now returning the hardcoded data instead of fetching from Firestore.
-// This will make the app feel populated while we fix the database issues.
+// --- API FUNCTIONS ---
 
 export const getBikes = async (): Promise<Bike[]> => {
-  console.log("Fetching DUMMY_BIKES");
-  return Promise.resolve(DUMMY_BIKES);
+  const bikesCollection = collection(db, 'bikes');
+  const snapshot = await getDocs(bikesCollection);
+
+  // If the collection is empty, seed it with dummy data.
+  if (snapshot.empty) {
+    console.log("Bikes collection is empty, seeding with dummy data...");
+    const batch = writeBatch(db);
+    DUMMY_BIKES.forEach(bike => {
+      const docRef = collection(db, 'bikes').doc(); // Auto-generate ID
+      batch.set(docRef, bike);
+    });
+    await batch.commit();
+    
+    // After seeding, fetch again to get the data with IDs.
+    const newSnapshot = await getDocs(bikesCollection);
+    return newSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Bike));
+  }
+
+  return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Bike));
 };
 
+
 export const getRentals = async (): Promise<Rental[]> => {
-  console.log("Fetching DUMMY_RENTALS");
+  // This still uses dummy data.
   return Promise.resolve(DUMMY_RENTALS);
 };
 
 export const getUsers = async (): Promise<User[]> => {
-  console.log("Fetching DUMMY_USERS");
+  // This still uses dummy data.
   return Promise.resolve(DUMMY_USERS);
 };
 
 export const getParkingBays = async (): Promise<ParkingBay[]> => {
-  console.log("Fetching DUMMY_PARKING_BAYS");
+  // This still uses dummy data.
   return Promise.resolve(DUMMY_PARKING_BAYS);
 };
 
 export const getUserById = async (id: string): Promise<User | undefined> => {
-  console.log(`Fetching DUMMY_USER with id: ${id}`);
+  // This still uses dummy data.
   return Promise.resolve(DUMMY_USERS.find(u => u.id === id));
 };
 
 export const getRentalByUserId = async (userId: string): Promise<Rental | undefined> => {
-  console.log(`Fetching DUMMY_RENTAL for user: ${userId}`);
+  // This still uses dummy data.
   return Promise.resolve(DUMMY_RENTALS.find(r => r.userId === userId && r.endTime === null));
 };
 
 export const getBikeById = async (id: string): Promise<Bike | undefined> => {
-  console.log(`Fetching DUMMY_BIKE with id: ${id}`);
-  return Promise.resolve(DUMMY_BIKES.find(b => b.id === id));
+  const bikes = await getBikes();
+  return bikes.find(b => b.id === id);
 };
