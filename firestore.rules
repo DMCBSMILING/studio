@@ -12,12 +12,16 @@ service cloud.firestore {
       allow read, update: if request.auth.uid == userId;
     }
 
-    // Allow authenticated users to read all bikes
-    // Allow creating bikes for any authenticated user
+    // Allow authenticated users to read all bikes and create new ones.
     match /bikes/{bikeId} {
-        allow read: if request.auth != null;
-        allow create, update, delete: if request.auth != null;
+      allow read, update, delete: if request.auth != null;
     }
+    
+    // Explicitly allow creating and listing bikes for any authenticated user.
+    match /bikes {
+      allow list, create: if request.auth != null;
+    }
+
 
     // Allow authenticated users to read rentals
     match /rentals/{rentalId} {
