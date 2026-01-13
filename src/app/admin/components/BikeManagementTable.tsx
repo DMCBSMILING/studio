@@ -7,12 +7,13 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Lock, Unlock } from "lucide-react";
+import { Lock, Unlock, PlusCircle } from "lucide-react";
 import { lockBike } from "../actions";
 import { useToast } from "@/hooks/use-toast";
 import { doc, updateDoc } from "firebase/firestore";
 import { useFirestore } from "@/firebase";
 import { Skeleton } from "@/components/ui/skeleton";
+import { AddBikeDialog } from "./AddBikeDialog";
 
 type BikeManagementTableProps = {
   initialBikes: Bike[];
@@ -23,6 +24,11 @@ export function BikeManagementTable({ initialBikes, isLoading }: BikeManagementT
   const db = useFirestore();
   const [locking, setLocking] = useState<string | null>(null);
   const { toast } = useToast();
+  const [isAddBikeDialogOpen, setAddBikeDialogOpen] = useState(false);
+
+  // This state will hold the bikes and be updated in real-time by the listener
+  // and when a new bike is added.
+  const [bikes, setBikes] = useState<Bike[]>(initialBikes);
 
   const handleLockToggle = async (bikeId: string, currentStatus: Bike['status']) => {
     if (!db) return;
@@ -63,14 +69,31 @@ export function BikeManagementTable({ initialBikes, isLoading }: BikeManagementT
     }
   };
 
+  const onBikeAdded = (newBike: Bike) => {
+    // This function is called from the dialog on successful submission.
+    // It adds the new bike to the local state to update the UI instantly.
+    // The real-time listener will also pick this up, but this provides immediate feedback.
+    setBikes(prevBikes => [newBike, ...prevBikes]);
+  };
+
+
   return (
     <>
+      <AddBikeDialog
+        open={isAddBikeDialogOpen}
+        onOpenChange={setAddBikeDialogOpen}
+        onBikeAdded={onBikeAdded}
+      />
       <Card>
-        <CardHeader>
+        <CardHeader className="flex flex-row items-center justify-between">
           <div>
             <CardTitle>E-Bike Fleet</CardTitle>
             <CardDescription>View and manage all e-bikes in the system.</CardDescription>
           </div>
+           <Button size="sm" onClick={() => setAddBikeDialogOpen(true)}>
+             <PlusCircle className="mr-2 h-4 w-4" />
+             Add Bike
+           </Button>
         </CardHeader>
         <CardContent>
           <Table>
