@@ -1,80 +1,88 @@
-import { collection, doc, getDoc, getDocs, query, where } from 'firebase/firestore';
 import type { Bike, Rental, User, ParkingBay } from './types';
-import { initializeFirebase } from '@/firebase';
-import { errorEmitter } from '@/firebase/error-emitter';
-import { FirestorePermissionError, type SecurityRuleContext } from '@/firebase/errors';
 
-// This is a temporary solution to get the db instance.
-// In a real app, you would likely use a different pattern.
-const { db: firestore } = initializeFirebase();
+// --- DUMMY DATA ---
 
-async function getCollection<T>(collectionName: string): Promise<T[]> {
-  const col = collection(firestore, collectionName);
-  try {
-    const snapshot = await getDocs(col);
-    return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as T));
-  } catch (err: any) {
-    if (err.code === 'permission-denied') {
-        const permissionError = new FirestorePermissionError({
-          path: col.path,
-          operation: 'list',
-        } satisfies SecurityRuleContext);
-        errorEmitter.emit('permission-error', permissionError);
-    }
-    // Return empty array on error to prevent app from crashing
-    return [];
-  }
-}
+const DUMMY_USERS: User[] = [
+  {
+    id: 'user-1',
+    name: 'Juan dela Cruz',
+    avatarUrl: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxwZXJzb24lMjBwb3J0cmFpdHxlbnwwfHx8fDE3NjgyMzk0NDl8MA&ixlib=rb-4.1.0&q=80&w=1080',
+  },
+];
 
-async function getDocument<T>(collectionName: string, id: string): Promise<T | undefined> {
-  const docRef = doc(firestore, collectionName, id);
-   try {
-    const docSnap = await getDoc(docRef);
-    if (docSnap.exists()) {
-      return { id: docSnap.id, ...docSnap.data() } as T;
-    }
-  } catch (err: any) {
-     if (err.code === 'permission-denied') {
-        const permissionError = new FirestorePermissionError({
-          path: docRef.path,
-          operation: 'get',
-        } satisfies SecurityRuleContext);
-        errorEmitter.emit('permission-error', permissionError);
-    }
-  }
-  return undefined;
-}
+const DUMMY_PARKING_BAYS: ParkingBay[] = [
+    { id: 'bay-1', name: 'SM Lanang Premier', location: { lat: 7.0945, lng: 125.6334 }, capacity: 20, currentBikes: 5 },
+    { id: 'bay-2', name: 'Ateneo de Davao University', location: { lat: 7.0722, lng: 125.6131 }, capacity: 15, currentBikes: 8 },
+    { id: 'bay-3', name: 'Gaisano Mall of Davao', location: { lat: 7.0815, lng: 125.6111 }, capacity: 25, currentBikes: 12 },
+];
 
-export const getBikes = async (): Promise<Bike[]> => getCollection<Bike>('bikes');
-export const getRentals = async (): Promise<Rental[]> => getCollection<Rental>('rentals');
-export const getUsers = async (): Promise<User[]> => getCollection<User>('users');
-export const getParkingBays = async (): Promise<ParkingBay[]> => getCollection<ParkingBay>('parkingBays');
+const DUMMY_BIKES: Bike[] = [
+  { id: 'bike-001', model: 'CityCruiser X', location: { lat: 7.0730, lng: 125.6135 }, batteryLevel: 88, status: 'available' },
+  { id: 'bike-002', model: 'EcoRide Plus', location: { lat: 7.0950, lng: 125.6330 }, batteryLevel: 100, status: 'available' },
+  { id: 'bike-003', model: 'UrbanGlide-X', location: { lat: 7.0810, lng: 125.6115 }, batteryLevel: 65, status: 'rented' },
+  { id: 'bike-004', model: 'CityCruiser X', location: { lat: 7.0725, lng: 125.6125 }, batteryLevel: 45, status: 'maintenance' },
+  { id: 'bike-005', model: 'EcoRide Plus', location: { lat: 7.0940, lng: 125.6340 }, batteryLevel: 92, status: 'available' },
+  { id: 'bike-006', model: 'Nighthawk Pro', location: { lat: 7.0800, lng: 125.6100 }, batteryLevel: 15, status: 'locked' },
+];
 
-export const getUserById = async (id: string): Promise<User | undefined> => getDocument<User>('users', id);
+const DUMMY_RENTALS: Rental[] = [
+  { 
+    id: 'rental-1', 
+    bikeId: 'bike-003', 
+    userId: 'user-1', 
+    startTime: new Date(Date.now() - 30 * 60 * 1000).toISOString(), // 30 minutes ago
+    expectedEndTime: new Date(Date.now() + 30 * 60 * 1000).toISOString(),
+    endTime: null, 
+    cost: null 
+  },
+   { 
+    id: 'rental-2', 
+    bikeId: 'bike-007', 
+    userId: 'user-2', 
+    startTime: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(), // 2 days ago
+    expectedEndTime: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000 + 60 * 60 * 1000).toISOString(), // ended 1 hour later
+    endTime: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000 + 60 * 60 * 1000).toISOString(), 
+    cost: 120
+  },
+];
 
-export const getRentalByUserId = async (userId: string): Promise<Rental | undefined> => {
-  const q = query(
-    collection(firestore, 'rentals'),
-    where('userId', '==', userId),
-    where('endTime', '==', null)
-  );
-  try {
-    const snapshot = await getDocs(q);
-    if (snapshot.empty) {
-      return undefined;
-    }
-    const doc = snapshot.docs[0];
-    return { id: doc.id, ...doc.data() } as Rental;
-  } catch (err: any) {
-      if (err.code === 'permission-denied') {
-        const permissionError = new FirestorePermissionError({
-          path: 'rentals',
-          operation: 'list',
-        } satisfies SecurityRuleContext);
-        errorEmitter.emit('permission-error', permissionError);
-    }
-    return undefined;
-  }
+
+// --- MOCK API FUNCTIONS ---
+
+// We are now returning the hardcoded data instead of fetching from Firestore.
+// This will make the app feel populated while we fix the database issues.
+
+export const getBikes = async (): Promise<Bike[]> => {
+  console.log("Fetching DUMMY_BIKES");
+  return Promise.resolve(DUMMY_BIKES);
 };
 
-export const getBikeById = async (id: string): Promise<Bike | undefined> => getDocument<Bike>('bikes', id);
+export const getRentals = async (): Promise<Rental[]> => {
+  console.log("Fetching DUMMY_RENTALS");
+  return Promise.resolve(DUMMY_RENTALS);
+};
+
+export const getUsers = async (): Promise<User[]> => {
+  console.log("Fetching DUMMY_USERS");
+  return Promise.resolve(DUMMY_USERS);
+};
+
+export const getParkingBays = async (): Promise<ParkingBay[]> => {
+  console.log("Fetching DUMMY_PARKING_BAYS");
+  return Promise.resolve(DUMMY_PARKING_BAYS);
+};
+
+export const getUserById = async (id: string): Promise<User | undefined> => {
+  console.log(`Fetching DUMMY_USER with id: ${id}`);
+  return Promise.resolve(DUMMY_USERS.find(u => u.id === id));
+};
+
+export const getRentalByUserId = async (userId: string): Promise<Rental | undefined> => {
+  console.log(`Fetching DUMMY_RENTAL for user: ${userId}`);
+  return Promise.resolve(DUMMY_RENTALS.find(r => r.userId === userId && r.endTime === null));
+};
+
+export const getBikeById = async (id: string): Promise<Bike | undefined> => {
+  console.log(`Fetching DUMMY_BIKE with id: ${id}`);
+  return Promise.resolve(DUMMY_BIKES.find(b => b.id === id));
+};
