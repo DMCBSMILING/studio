@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useState, useRef } from 'react';
-import type { Query, DocumentData, onSnapshot, Unsubscribe, QuerySnapshot } from 'firebase/firestore';
+import type { Query, DocumentData, Unsubscribe, QuerySnapshot } from 'firebase/firestore';
+import { onSnapshot } from 'firebase/firestore';
 import { useFirestore } from '@/firebase';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError, type SecurityRuleContext } from '@/firebase/errors';
