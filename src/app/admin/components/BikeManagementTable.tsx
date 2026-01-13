@@ -1,14 +1,14 @@
 
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { Bike } from "@/lib/types";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Lock, Unlock } from "lucide-react";
-import { lockBike } from "../actions";
+import { lockBike, seedBikes } from "../actions";
 import { useToast } from "@/hooks/use-toast";
 import { doc, updateDoc, collection } from "firebase/firestore";
 import { useFirestore } from "@/firebase";
@@ -27,6 +27,21 @@ export function BikeManagementTable({ initialBikes }: BikeManagementTableProps) 
   const { toast } = useToast();
   
   const bikes = liveBikes || initialBikes;
+
+  useEffect(() => {
+    // If the collection is not loading and is empty, seed it.
+    if (!isLoading && (!bikes || bikes.length === 0)) {
+      seedBikes().then((result) => {
+        if (result.success) {
+          toast({
+            title: "Database Seeded",
+            description: `${result.count} bikes have been added to the fleet.`,
+          });
+        }
+      });
+    }
+  }, [isLoading, bikes, toast]);
+
 
   const handleLockToggle = async (bikeId: string, currentStatus: Bike['status']) => {
     if (!db) return;

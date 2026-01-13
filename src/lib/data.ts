@@ -21,7 +21,7 @@ const DUMMY_PARKING_BAYS: ParkingBay[] = [
     { id: 'bay-3', name: 'Gaisano Mall of Davao', location: { lat: 7.0815, lng: 125.6111 }, capacity: 25, currentBikes: 12 },
 ];
 
-const DUMMY_BIKES: Omit<Bike, 'id'>[] = [
+export const DUMMY_BIKES: Omit<Bike, 'id'>[] = [
   { model: 'CityCruiser X', location: { lat: 7.0730, lng: 125.6135 }, batteryLevel: 88, status: 'available' },
   { model: 'EcoRide Plus', location: { lat: 7.0950, lng: 125.6330 }, batteryLevel: 100, status: 'available' },
   { model: 'UrbanGlide-X', location: { lat: 7.0810, lng: 125.6115 }, batteryLevel: 65, status: 'rented' },
@@ -63,38 +63,7 @@ export const getBikes = async (): Promise<Bike[]> => {
   
   try {
     const snapshot = await getDocs(bikesCollection);
-
-    // If the collection is empty, seed it with dummy data.
-    if (snapshot.empty) {
-      console.log("Bikes collection is empty, seeding with dummy data...");
-      const batch = writeBatch(db);
-      DUMMY_BIKES.forEach(bike => {
-        const docRef = doc(bikesCollection); // Auto-generate ID
-        batch.set(docRef, bike);
-      });
-      
-      try {
-        await batch.commit();
-        console.log("Successfully seeded bikes collection.");
-        // After seeding, fetch again to get the data with IDs.
-        const newSnapshot = await getDocs(bikesCollection);
-        return newSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Bike));
-      } catch (commitError: any) {
-         if (commitError.code === 'permission-denied') {
-            const permissionError = new FirestorePermissionError({
-              path: 'bikes',
-              operation: 'write', 
-            });
-            errorEmitter.emit('permission-error', permissionError);
-          } else {
-              console.error("An unexpected error occurred during batch commit:", commitError);
-          }
-          return []; // Return empty array on commit error
-      }
-    }
-    
     return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Bike));
-
   } catch (error: any) {
     if (error.code === 'permission-denied') {
       const permissionError = new FirestorePermissionError({
@@ -139,3 +108,4 @@ export const getBikeById = async (id: string): Promise<Bike | undefined> => {
   const bikes = await getBikes();
   return bikes.find(b => b.id === id);
 };
+

@@ -3,9 +3,14 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { collection, getDocs, writeBatch, doc } from 'firebase/firestore';
 
 import { detectOverdueBikes } from "@/ai/flows/overdue-bike-detection";
 import { getRentals } from "@/lib/data";
+import { db } from '@/firebase/config';
+import { DUMMY_BIKES } from '@/lib/data';
+import { errorEmitter } from "@/firebase/error-emitter";
+import { FirestorePermissionError } from "@/firebase/errors";
 
 export async function runOverdueBikeDetection() {
   const rentals = await getRentals();
@@ -38,4 +43,45 @@ export async function lockBike(bikeId: string) {
   await new Promise((resolve) => setTimeout(resolve, 500));
 
   return { success: true, bikeId };
+}
+
+export async function seedBikes() {
+  if (!db) {
+    return { success: false, error: "Firestore is not initialized." };
+  }
+  const bikesCollection = collection(db, 'bikes');
+
+  try {
+    const snapshot = await getDocs(bikesCollection);
+    if (!snapshot.empty) {
+      return { success: false, error: "Database already seeded." };
+    }
+
+    console.log("Bikes collection is empty, seeding with dummy data...");
+    const batch = writeBatch(db);
+    DUMMY_BIKES.forEach(bike => {
+      const docRef = doc(bikesCollection);
+      batch.set(docRef, bike);
+    });
+    
+    await batch.commit();
+    console.log(`Successfully seeded ${DUMMY_BIKES.length} bikes.`);
+    
+    revalidatePath("/admin");
+    return { success: true, count: DUMMY_BIKES.length };
+
+  } catch (error: any) {
+    if (error.code === 'permission-denied') {
+      const permissionError = new FirestorePermissionError({
+        path: 'bikes',
+        operation: 'write', 
+        requestResourceData: DUMMY_BIKES,
+      });
+      // This won't be caught by the client listener, but will log server-side
+      console.error(permissionError.message); 
+      return { success: false, error: "Permission denied while seeding." };
+    }
+    console.error("An unexpected error occurred during seeding:", error);
+    return { success: false, error: "Failed to seed database." };
+  }
 }
