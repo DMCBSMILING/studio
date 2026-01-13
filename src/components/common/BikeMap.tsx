@@ -1,3 +1,4 @@
+
 "use client";
 
 import { APIProvider, Map, AdvancedMarker } from '@vis.gl/react-google-maps';
@@ -27,7 +28,7 @@ export function BikeMap({ bikes, parkingBays, initialCenter, initialZoom }: Bike
           <AlertCircle className="mx-auto h-12 w-12 text-destructive" />
           <h3 className="mt-4 text-lg font-semibold">Google Maps API Key is Missing</h3>
           <p className="mt-2 max-w-md mx-auto text-sm text-muted-foreground">
-            To display the map, you need a valid Google Maps API key. Please add it to your `.env` file as `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY`.
+            To display the map, you need a valid Google Maps API key. Please add it to your `.env.local` file as `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY`.
           </p>
            <a href="https://console.cloud.google.com/google/maps-apis/credentials" target="_blank" rel="noopener noreferrer">
              <Button variant="link" className="mt-4">
@@ -53,7 +54,10 @@ export function BikeMap({ bikes, parkingBays, initialCenter, initialZoom }: Bike
 
   return (
     <Card className="h-full w-full overflow-hidden">
-      <APIProvider apiKey={apiKey}>
+      <APIProvider 
+        apiKey={apiKey}
+        onLoad={() => console.log('Maps API loaded.')}
+        >
         <Map
           defaultCenter={initialCenter}
           defaultZoom={initialZoom}
