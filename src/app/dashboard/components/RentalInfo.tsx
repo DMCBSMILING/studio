@@ -15,14 +15,19 @@ type RentalInfoProps = {
 };
 
 export function RentalInfo({ rental, bike, parkingBays }: RentalInfoProps) {
-  const [duration, setDuration] = useState(formatRentalDuration(rental.startTime));
-  const [cost, setCost] = useState(calculateRentalCost(rental.startTime));
+  const [duration, setDuration] = useState("");
+  const [cost, setCost] = useState(0);
 
   useEffect(() => {
+    // Set initial values on mount (client-side only) to avoid hydration mismatch
+    setDuration(formatRentalDuration(rental.startTime));
+    setCost(calculateRentalCost(rental.startTime));
+
     const timer = setInterval(() => {
       setDuration(formatRentalDuration(rental.startTime));
       setCost(calculateRentalCost(rental.startTime));
     }, 1000);
+
     return () => clearInterval(timer);
   }, [rental.startTime]);
 
@@ -40,14 +45,14 @@ export function RentalInfo({ rental, bike, parkingBays }: RentalInfoProps) {
                 <Clock className="h-5 w-5 text-primary" />
                 <div>
                   <p className="font-medium">Duration</p>
-                  <p className="text-muted-foreground">{duration}</p>
+                  <p className="text-muted-foreground">{duration || "Calculating..."}</p>
                 </div>
               </div>
               <div className="flex items-center gap-2">
                 <Tag className="h-5 w-5 text-primary" />
                 <div>
                   <p className="font-medium">Current Cost</p>
-                  <p className="font-semibold text-lg text-accent-foreground">{formatCurrency(cost)}</p>
+                  <p className="font-semibold text-lg text-accent-foreground">{cost > 0 ? formatCurrency(cost) : "..."}</p>
                 </div>
               </div>
               <div className="flex items-center gap-2">
