@@ -2,10 +2,11 @@
 
 import { APIProvider, Map, AdvancedMarker } from '@vis.gl/react-google-maps';
 import { Card, CardContent } from '@/components/ui/card';
-import { AlertCircle } from 'lucide-react';
+import { AlertCircle, ExternalLink } from 'lucide-react';
 import type { Bike, ParkingBay } from '@/lib/types';
 import { BikeIcon } from '../icons/BikeIcon';
 import { ParkingIcon } from '../icons/ParkingIcon';
+import { Button } from '../ui/button';
 
 type BikeMapProps = {
   bikes: Bike[];
@@ -19,15 +20,21 @@ const MAP_ID = 'davao_ebike_map';
 export function BikeMap({ bikes, parkingBays, initialCenter, initialZoom }: BikeMapProps) {
   const apiKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
 
-  if (!apiKey) {
+  if (!apiKey || apiKey === 'YOUR_API_KEY_HERE') {
     return (
-      <Card className="h-full w-full flex items-center justify-center">
+      <Card className="h-full w-full flex items-center justify-center bg-muted/20">
         <CardContent className="text-center p-6">
           <AlertCircle className="mx-auto h-12 w-12 text-destructive" />
-          <h3 className="mt-4 text-lg font-semibold">Map Unavailable</h3>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Google Maps API key is not configured. Please set NEXT_PUBLIC_GOOGLE_MAPS_API_KEY in your environment variables.
+          <h3 className="mt-4 text-lg font-semibold">Google Maps API Key is Missing</h3>
+          <p className="mt-2 max-w-md mx-auto text-sm text-muted-foreground">
+            To display the map, you need a valid Google Maps API key. Please add it to your `.env` file as `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY`.
           </p>
+           <a href="https://console.cloud.google.com/google/maps-apis/credentials" target="_blank" rel="noopener noreferrer">
+             <Button variant="link" className="mt-4">
+                Get Your API Key from Google Cloud Console
+                <ExternalLink className="ml-2 h-4 w-4" />
+             </Button>
+            </a>
         </CardContent>
       </Card>
     );
