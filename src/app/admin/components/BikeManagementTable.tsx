@@ -11,7 +11,7 @@ import { Lock, Unlock, PlusCircle } from "lucide-react";
 import { seedBikes } from "../actions";
 import { useToast } from "@/hooks/use-toast";
 import { ref, update, type DatabaseReference } from "firebase/database";
-import { useDatabase } from "@/firebase";
+import { useDatabase, useUser } from "@/firebase";
 import { useCollection } from "@/firebase/firestore/use-collection";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AddBikeDialog } from "./AddBikeDialog";
@@ -22,6 +22,7 @@ type BikeManagementTableProps = {
 
 export function BikeManagementTable({ bikesRef }: BikeManagementTableProps) {
   const rtdb = useDatabase();
+  const { user, loading: userLoading } = useUser();
   const { data: bikes, loading: isLoading } = useCollection<Bike>(bikesRef);
   
   const [locking, setLocking] = useState<string | null>(null);
@@ -29,8 +30,8 @@ export function BikeManagementTable({ bikesRef }: BikeManagementTableProps) {
   const [isAddBikeDialogOpen, setAddBikeDialogOpen] = useState(false);
 
   useEffect(() => {
-    // If the ref is ready, but the collection is not loading and is empty, seed it.
-    if (bikesRef && !isLoading && (!bikes || bikes.length === 0)) {
+    // If the ref is ready (meaning user is authenticated), but the collection is not loading and is empty, seed it.
+    if (bikesRef && !isLoading && !userLoading && user && (!bikes || bikes.length === 0)) {
       seedBikes().then((result) => {
         if (result.success && result.count) {
           toast({
@@ -46,7 +47,7 @@ export function BikeManagementTable({ bikesRef }: BikeManagementTableProps) {
         }
       });
     }
-  }, [isLoading, bikes, toast, bikesRef]);
+  }, [isLoading, bikes, toast, bikesRef, user, userLoading]);
 
 
   const handleLockToggle = async (bikeId: string, currentStatus: Bike['status']) => {
@@ -114,7 +115,7 @@ export function BikeManagementTable({ bikesRef }: BikeManagementTableProps) {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {isLoading ? (
+              {isLoading || userLoading ? (
                 Array.from({ length: 5 }).map((_, i) => (
                   <TableRow key={i}>
                     <TableCell><Skeleton className="h-5 w-24" /></TableCell>
@@ -147,9 +148,9 @@ export function BikeManagementTable({ bikesRef }: BikeManagementTableProps) {
               ))}
             </TableBody>
           </Table>
-            {(!isLoading && (!bikes || bikes.length === 0)) && (
+            {(!isLoading && !userLoading && (!bikes || bikes.length === 0)) && (
                 <div className="text-center py-10 text-muted-foreground">
-                    No bikes in the fleet. Please wait for authentication to complete...
+                    No bikes in the fleet. Click "Add Bike" or wait for automatic seeding.
                 </div>
             )}
         </CardContent>
