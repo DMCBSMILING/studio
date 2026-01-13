@@ -20,16 +20,11 @@ type AdminDashboardProps = {
 };
 
 export function AdminDashboard({ bikes: initialBikes, rentals, parkingBays, users }: AdminDashboardProps) {
-  const [isClient, setIsClient] = useState(false);
   const db = useFirestore();
   const bikesQuery = db ? collection(db, 'bikes') : null;
   const { data: bikes, loading: bikesLoading } = useCollection<Bike>(bikesQuery);
 
   const bikeData = bikes || initialBikes;
-
-  useEffect(() => {
-    setIsClient(true);
-  }, []);
 
   const stats = {
     totalBikes: bikeData.length,
@@ -38,11 +33,6 @@ export function AdminDashboard({ bikes: initialBikes, rentals, parkingBays, user
     maintenance: bikeData.filter(b => b.status === 'maintenance' || b.status === 'locked').length,
   };
   
-  if (!isClient) {
-    // Render a loading state or null on the server to avoid hydration mismatch
-    return null;
-  }
-
   return (
     <Tabs defaultValue="overview" className="space-y-4">
       <TabsList>
@@ -61,7 +51,7 @@ export function AdminDashboard({ bikes: initialBikes, rentals, parkingBays, user
       </TabsContent>
 
       <TabsContent value="management" className="space-y-4">
-        <BikeManagementTable initialBikes={bikeData} isLoading={bikesLoading} />
+        <BikeManagementTable initialBikes={initialBikes} />
       </TabsContent>
 
       <TabsContent value="ai-detector" className="space-y-4">

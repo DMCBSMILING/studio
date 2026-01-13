@@ -83,7 +83,6 @@ export const getBikes = async (): Promise<Bike[]> => {
       const permissionError = new FirestorePermissionError({
         path: bikesCollection.path,
         operation: 'list', // This could be 'list' (from getDocs) or 'write' (from batch.commit)
-        requestResourceData: DUMMY_BIKES, // For seeding context
       });
       errorEmitter.emit('permission-error', permissionError);
     } else {

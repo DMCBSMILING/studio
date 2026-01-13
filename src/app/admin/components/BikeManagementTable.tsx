@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import type { Bike } from "@/lib/types";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -10,25 +10,25 @@ import { Button } from "@/components/ui/button";
 import { Lock, Unlock, PlusCircle } from "lucide-react";
 import { lockBike } from "../actions";
 import { useToast } from "@/hooks/use-toast";
-import { doc, updateDoc } from "firebase/firestore";
+import { doc, updateDoc, collection } from "firebase/firestore";
 import { useFirestore } from "@/firebase";
+import { useCollection } from "@/firebase/firestore/use-collection";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AddBikeDialog } from "./AddBikeDialog";
 
 type BikeManagementTableProps = {
   initialBikes: Bike[];
-  isLoading: boolean;
 };
 
-export function BikeManagementTable({ initialBikes, isLoading }: BikeManagementTableProps) {
+export function BikeManagementTable({ initialBikes }: BikeManagementTableProps) {
   const db = useFirestore();
+  const bikesQuery = db ? collection(db, 'bikes') : null;
+  const { data: liveBikes, loading: isLoading } = useCollection<Bike>(bikesQuery);
   const [locking, setLocking] = useState<string | null>(null);
   const { toast } = useToast();
   const [isAddBikeDialogOpen, setAddBikeDialogOpen] = useState(false);
-
-  // This state will hold the bikes and be updated in real-time by the listener
-  // and when a new bike is added.
-  const [bikes, setBikes] = useState<Bike[]>(initialBikes);
+  
+  const bikes = liveBikes || initialBikes;
 
   const handleLockToggle = async (bikeId: string, currentStatus: Bike['status']) => {
     if (!db) return;
@@ -70,10 +70,11 @@ export function BikeManagementTable({ initialBikes, isLoading }: BikeManagementT
   };
 
   const onBikeAdded = (newBike: Bike) => {
-    // This function is called from the dialog on successful submission.
-    // It adds the new bike to the local state to update the UI instantly.
-    // The real-time listener will also pick this up, but this provides immediate feedback.
-    setBikes(prevBikes => [newBike, ...prevBikes]);
+    // This function is a callback for the AddBikeDialog.
+    // Because we are now using a real-time listener (useCollection),
+    // the UI will update automatically when the new bike is added to Firestore.
+    // We don't need to manually update the local state anymore.
+    // This function can be left empty or used for other side effects if needed.
   };
 
 
@@ -117,9 +118,9 @@ export function BikeManagementTable({ initialBikes, isLoading }: BikeManagementT
                     <TableCell className="text-right"><Skeleton className="h-8 w-8 inline-block" /></TableCell>
                   </TableRow>
                 ))
-              ) : initialBikes.map(bike => (
+              ) : bikes.map(bike => (
                 <TableRow key={bike.id}>
-                  <TableCell className="font-medium">{bike.id}</TableCell>
+                  <TableCell className="font-medium">{bike.model} ({bike.id.substring(0,6)})</TableCell>
                   <TableCell>
                     <Badge variant={getStatusVariant(bike.status)} className="capitalize">{bike.status}</Badge>
                   </TableCell>
