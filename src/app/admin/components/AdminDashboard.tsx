@@ -9,12 +9,15 @@ import { BikeManagementTable } from "./BikeManagementTable";
 import { OverdueBikesDetector } from "./OverdueBikesDetector";
 import { useCollection } from "@/firebase/firestore/use-collection";
 import { ref } from "firebase/database";
-import { useDatabase } from "@/firebase";
+import { useDatabase, useUser } from "@/firebase";
 
 export function AdminDashboard() {
   const rtdb = useDatabase();
-  const bikesRef = rtdb ? ref(rtdb, 'bikes') : null;
-  // Note: The useCollection hook has been adapted to use Realtime Database
+  const { user, loading: userLoading } = useUser();
+  
+  // Only create the ref if the user is authenticated and the database is available.
+  const bikesRef = !userLoading && user && rtdb ? ref(rtdb, 'bikes') : null;
+  
   const { data: bikes } = useCollection<Bike>(bikesRef);
 
   const bikeData = bikes || [];
@@ -44,7 +47,7 @@ export function AdminDashboard() {
       </TabsContent>
 
       <TabsContent value="management" className="space-y-4">
-        <BikeManagementTable />
+        <BikeManagementTable bikesRef={bikesRef} />
       </TabsContent>
 
       <TabsContent value="ai-detector" className="space-y-4">

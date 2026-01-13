@@ -10,15 +10,18 @@ import { Button } from "@/components/ui/button";
 import { Lock, Unlock, PlusCircle } from "lucide-react";
 import { seedBikes } from "../actions";
 import { useToast } from "@/hooks/use-toast";
-import { ref, update } from "firebase/database";
+import { ref, update, type DatabaseReference } from "firebase/database";
 import { useDatabase } from "@/firebase";
 import { useCollection } from "@/firebase/firestore/use-collection";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AddBikeDialog } from "./AddBikeDialog";
 
-export function BikeManagementTable() {
+type BikeManagementTableProps = {
+  bikesRef: DatabaseReference | null;
+};
+
+export function BikeManagementTable({ bikesRef }: BikeManagementTableProps) {
   const rtdb = useDatabase();
-  const bikesRef = rtdb ? ref(rtdb, 'bikes') : null;
   const { data: bikes, loading: isLoading } = useCollection<Bike>(bikesRef);
   
   const [locking, setLocking] = useState<string | null>(null);
@@ -26,8 +29,8 @@ export function BikeManagementTable() {
   const [isAddBikeDialogOpen, setAddBikeDialogOpen] = useState(false);
 
   useEffect(() => {
-    // If the collection is not loading and is empty after the initial fetch, seed it.
-    if (!isLoading && (!bikes || bikes.length === 0)) {
+    // If the ref is ready, but the collection is not loading and is empty, seed it.
+    if (bikesRef && !isLoading && (!bikes || bikes.length === 0)) {
       seedBikes().then((result) => {
         if (result.success && result.count) {
           toast({
@@ -43,7 +46,7 @@ export function BikeManagementTable() {
         }
       });
     }
-  }, [isLoading, bikes, toast]);
+  }, [isLoading, bikes, toast, bikesRef]);
 
 
   const handleLockToggle = async (bikeId: string, currentStatus: Bike['status']) => {
@@ -146,7 +149,7 @@ export function BikeManagementTable() {
           </Table>
             {(!isLoading && (!bikes || bikes.length === 0)) && (
                 <div className="text-center py-10 text-muted-foreground">
-                    No bikes in the fleet. If your database is empty, it will be seeded shortly.
+                    No bikes in the fleet. Please wait for authentication to complete...
                 </div>
             )}
         </CardContent>
