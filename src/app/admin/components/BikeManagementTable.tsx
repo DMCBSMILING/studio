@@ -7,13 +7,14 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Lock, Unlock } from "lucide-react";
-import { lockBike, seedBikes } from "../actions";
+import { Lock, Unlock, PlusCircle } from "lucide-react";
+import { seedBikes } from "../actions";
 import { useToast } from "@/hooks/use-toast";
 import { doc, updateDoc, collection } from "firebase/firestore";
 import { useFirestore } from "@/firebase";
 import { useCollection } from "@/firebase/firestore/use-collection";
 import { Skeleton } from "@/components/ui/skeleton";
+import { AddBikeDialog } from "./AddBikeDialog";
 
 type BikeManagementTableProps = {
   initialBikes: Bike[];
@@ -25,18 +26,26 @@ export function BikeManagementTable({ initialBikes }: BikeManagementTableProps) 
   const { data: liveBikes, loading: isLoading } = useCollection<Bike>(bikesQuery);
   const [locking, setLocking] = useState<string | null>(null);
   const { toast } = useToast();
-  
+  const [isAddBikeDialogOpen, setAddBikeDialogOpen] = useState(false);
+
   const bikes = liveBikes || initialBikes;
 
   useEffect(() => {
     // If the collection is not loading and is empty, seed it.
     if (!isLoading && (!bikes || bikes.length === 0)) {
       seedBikes().then((result) => {
-        if (result.success) {
+        if (result.success && result.count) {
           toast({
             title: "Database Seeded",
             description: `${result.count} bikes have been added to the fleet.`,
           });
+        }
+        if (result.error) {
+            toast({
+                variant: 'destructive',
+                title: 'Seeding Failed',
+                description: 'Could not add initial bikes to the database.'
+            })
         }
       });
     }
@@ -49,17 +58,13 @@ export function BikeManagementTable({ initialBikes }: BikeManagementTableProps) 
     try {
       const newStatus = currentStatus === 'locked' ? 'available' : 'locked';
       const actionText = currentStatus === 'locked' ? 'Unlocked' : 'Locked';
-
-      // We call a "lock" server action for demo purposes which simulates a command,
-      // but we will update the status directly in Firestore here for reactivity.
-      await lockBike(bikeId); 
       
       const bikeRef = doc(db, 'bikes', bikeId);
       await updateDoc(bikeRef, { status: newStatus });
 
       toast({
         title: "Success",
-        description: `Bike ${bikeId} has been ${actionText.toLowerCase()}.`,
+        description: `Bike has been ${actionText.toLowerCase()}.`,
       });
     } catch (error) {
       toast({
@@ -84,12 +89,20 @@ export function BikeManagementTable({ initialBikes }: BikeManagementTableProps) 
 
   return (
     <>
+      <AddBikeDialog
+        isOpen={isAddBikeDialogOpen}
+        setIsOpen={setAddBikeDialogOpen}
+      />
       <Card>
         <CardHeader className="flex flex-row items-center justify-between">
           <div>
             <CardTitle>E-Bike Fleet</CardTitle>
             <CardDescription>View and manage all e-bikes in the system.</CardDescription>
           </div>
+          <Button size="sm" onClick={() => setAddBikeDialogOpen(true)}>
+            <PlusCircle className="mr-2 h-4 w-4" />
+            Add Bike
+          </Button>
         </CardHeader>
         <CardContent>
           <Table>
@@ -113,7 +126,7 @@ export function BikeManagementTable({ initialBikes }: BikeManagementTableProps) 
                     <TableCell className="text-right"><Skeleton className="h-8 w-8 inline-block" /></TableCell>
                   </TableRow>
                 ))
-              ) : bikes.map(bike => (
+              ) : bikes?.map(bike => (
                 <TableRow key={bike.id}>
                   <TableCell className="font-medium">{bike.model} ({bike.id.substring(0,6)})</TableCell>
                   <TableCell>
@@ -136,6 +149,11 @@ export function BikeManagementTable({ initialBikes }: BikeManagementTableProps) 
               ))}
             </TableBody>
           </Table>
+            {(!isLoading && (!bikes || bikes.length === 0)) && (
+                <div className="text-center py-10 text-muted-foreground">
+                    No bikes in the fleet. Your database will be seeded shortly.
+                </div>
+            )}
         </CardContent>
       </Card>
     </>
