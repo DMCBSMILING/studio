@@ -7,10 +7,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Lock, PlusCircle, Unlock } from "lucide-react";
+import { Lock, Unlock } from "lucide-react";
 import { lockBike } from "../actions";
 import { useToast } from "@/hooks/use-toast";
-import { AddBikeDialog } from "./AddBikeDialog";
 import { doc, updateDoc } from "firebase/firestore";
 import { useFirestore } from "@/firebase";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -23,7 +22,6 @@ type BikeManagementTableProps = {
 export function BikeManagementTable({ initialBikes, isLoading }: BikeManagementTableProps) {
   const db = useFirestore();
   const [locking, setLocking] = useState<string | null>(null);
-  const [isAddBikeOpen, setIsAddBikeOpen] = useState(false);
   const { toast } = useToast();
 
   const handleLockToggle = async (bikeId: string, currentStatus: Bike['status']) => {
@@ -65,24 +63,14 @@ export function BikeManagementTable({ initialBikes, isLoading }: BikeManagementT
     }
   };
 
-  const onBikeAdded = (newBike: Bike) => {
-    // The UI will update automatically thanks to the realtime listener,
-    // so we just need to close the dialog.
-    setIsAddBikeOpen(false);
-  };
-
   return (
     <>
       <Card>
-        <CardHeader className="flex flex-row items-center justify-between">
+        <CardHeader>
           <div>
             <CardTitle>E-Bike Fleet</CardTitle>
             <CardDescription>View and manage all e-bikes in the system.</CardDescription>
           </div>
-          <Button onClick={() => setIsAddBikeOpen(true)}>
-            <PlusCircle className="mr-2 h-4 w-4" />
-            Add Bike
-          </Button>
         </CardHeader>
         <CardContent>
           <Table>
@@ -131,7 +119,6 @@ export function BikeManagementTable({ initialBikes, isLoading }: BikeManagementT
           </Table>
         </CardContent>
       </Card>
-      <AddBikeDialog open={isAddBikeOpen} onOpenChange={setIsAddBikeOpen} onBikeAdded={onBikeAdded} />
     </>
   );
 }
