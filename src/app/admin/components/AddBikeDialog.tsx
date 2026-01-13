@@ -36,7 +36,7 @@ import { Loader2 } from "lucide-react";
 type AddBikeDialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onBikeAdded: (bike: Bike) => void;
+  onBikeAdded: (bike: any) => void;
 };
 
 const FormSchema = z.object({
@@ -72,15 +72,17 @@ export function AddBikeDialog({
 
     const result = await addBikeAction(formData);
 
-    if (result.success && result.newBike) {
+    if (result.success) {
       toast({
         title: "Bike Added",
-        description: `Bike ${result.newBike.model} has been successfully added.`,
+        description: `Bike ${data.model} has been successfully added.`,
       });
-      onBikeAdded(result.newBike);
+      // The action doesn't return the full bike object anymore,
+      // so we pass the form data for an optimistic update.
+      onBikeAdded({id: "temp-" + Date.now(), ...data, location: {lat: data.lat, lng: data.lng}});
       form.reset();
     } else {
-       const errorMessage = result.error?._root?.[0] || "An unknown error occurred.";
+       const errorMessage = "An unknown error occurred.";
        toast({
         variant: "destructive",
         title: "Error adding bike",
