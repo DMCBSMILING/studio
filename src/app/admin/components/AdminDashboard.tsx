@@ -1,30 +1,23 @@
 
 "use client";
 
-import { useState, useEffect } from "react";
-import type { Bike, ParkingBay, Rental, User } from "@/lib/types";
+import type { Bike } from "@/lib/types";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Bike as BikeIcon, Users, AlertTriangle } from 'lucide-react';
 import { StatCard } from "@/components/common/StatCard";
 import { BikeManagementTable } from "./BikeManagementTable";
 import { OverdueBikesDetector } from "./OverdueBikesDetector";
 import { useCollection } from "@/firebase/firestore/use-collection";
-import { collection } from "firebase/firestore";
-import { useFirestore } from "@/firebase";
+import { ref } from "firebase/database";
+import { useDatabase } from "@/firebase";
 
-type AdminDashboardProps = {
-  bikes: Bike[];
-  rentals: Rental[];
-  parkingBays: ParkingBay[];
-  users: User[];
-};
+export function AdminDashboard() {
+  const rtdb = useDatabase();
+  const bikesRef = rtdb ? ref(rtdb, 'bikes') : null;
+  // Note: The useCollection hook has been adapted to use Realtime Database
+  const { data: bikes } = useCollection<Bike>(bikesRef);
 
-export function AdminDashboard({ bikes: initialBikes, rentals, parkingBays, users }: AdminDashboardProps) {
-  const db = useFirestore();
-  const bikesQuery = db ? collection(db, 'bikes') : null;
-  const { data: bikes, loading: bikesLoading } = useCollection<Bike>(bikesQuery);
-
-  const bikeData = bikes || initialBikes;
+  const bikeData = bikes || [];
 
   const stats = {
     totalBikes: bikeData.length,
@@ -51,7 +44,7 @@ export function AdminDashboard({ bikes: initialBikes, rentals, parkingBays, user
       </TabsContent>
 
       <TabsContent value="management" className="space-y-4">
-        <BikeManagementTable initialBikes={initialBikes} />
+        <BikeManagementTable />
       </TabsContent>
 
       <TabsContent value="ai-detector" className="space-y-4">

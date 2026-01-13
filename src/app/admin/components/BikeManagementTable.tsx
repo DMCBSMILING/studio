@@ -10,25 +10,20 @@ import { Button } from "@/components/ui/button";
 import { Lock, Unlock, PlusCircle } from "lucide-react";
 import { seedBikes } from "../actions";
 import { useToast } from "@/hooks/use-toast";
-import { doc, updateDoc, collection } from "firebase/firestore";
-import { useFirestore } from "@/firebase";
+import { ref, update } from "firebase/database";
+import { useDatabase } from "@/firebase";
 import { useCollection } from "@/firebase/firestore/use-collection";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AddBikeDialog } from "./AddBikeDialog";
 
-type BikeManagementTableProps = {
-  initialBikes: Bike[];
-};
-
-export function BikeManagementTable({ initialBikes }: BikeManagementTableProps) {
-  const db = useFirestore();
-  const bikesQuery = db ? collection(db, 'bikes') : null;
-  const { data: liveBikes, loading: isLoading } = useCollection<Bike>(bikesQuery);
+export function BikeManagementTable() {
+  const rtdb = useDatabase();
+  const bikesRef = rtdb ? ref(rtdb, 'bikes') : null;
+  const { data: bikes, loading: isLoading } = useCollection<Bike>(bikesRef);
+  
   const [locking, setLocking] = useState<string | null>(null);
   const { toast } = useToast();
   const [isAddBikeDialogOpen, setAddBikeDialogOpen] = useState(false);
-
-  const bikes = liveBikes || initialBikes;
 
   useEffect(() => {
     // If the collection is not loading and is empty, seed it.
@@ -39,12 +34,11 @@ export function BikeManagementTable({ initialBikes }: BikeManagementTableProps) 
             title: "Database Seeded",
             description: `${result.count} bikes have been added to the fleet.`,
           });
-        }
-        if (result.error) {
+        } else if (result.error) {
             toast({
                 variant: 'destructive',
                 title: 'Seeding Failed',
-                description: 'Could not add initial bikes to the database.'
+                description: result.error || 'Could not add initial bikes to the database.'
             })
         }
       });
@@ -53,14 +47,15 @@ export function BikeManagementTable({ initialBikes }: BikeManagementTableProps) 
 
 
   const handleLockToggle = async (bikeId: string, currentStatus: Bike['status']) => {
-    if (!db) return;
+    if (!rtdb) return;
     setLocking(bikeId);
     try {
       const newStatus = currentStatus === 'locked' ? 'available' : 'locked';
       const actionText = currentStatus === 'locked' ? 'Unlocked' : 'Locked';
       
-      const bikeRef = doc(db, 'bikes', bikeId);
-      await updateDoc(bikeRef, { status: newStatus });
+      const bikeUpdates: { [key: string]: any } = {};
+      bikeUpdates[`/bikes/${bikeId}/status`] = newStatus;
+      await update(ref(rtdb), bikeUpdates);
 
       toast({
         title: "Success",
@@ -151,7 +146,7 @@ export function BikeManagementTable({ initialBikes }: BikeManagementTableProps) 
           </Table>
             {(!isLoading && (!bikes || bikes.length === 0)) && (
                 <div className="text-center py-10 text-muted-foreground">
-                    No bikes in the fleet. Your database will be seeded shortly.
+                    No bikes in the fleet. Your database will be seeded shortly if it's empty.
                 </div>
             )}
         </CardContent>

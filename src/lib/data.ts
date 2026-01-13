@@ -1,9 +1,7 @@
-
-import { collection, getDocs, writeBatch, doc } from 'firebase/firestore';
-import { db } from '@/firebase/config';
+import { ref, get, child } from 'firebase/database';
+import { rtdb } from '@/firebase/config';
 import type { Bike, Rental, User, ParkingBay } from './types';
 import { errorEmitter } from '@/firebase/error-emitter';
-import { FirestorePermissionError } from '@/firebase/errors';
 
 // --- DUMMY DATA ---
 
@@ -55,25 +53,27 @@ const DUMMY_RENTALS: Rental[] = [
 // --- API FUNCTIONS ---
 
 export const getBikes = async (): Promise<Bike[]> => {
-  if (!db) {
-    console.error("Firestore is not initialized.");
+  if (!rtdb) {
+    console.error("Realtime Database is not initialized.");
     return [];
   }
-  const bikesCollection = collection(db, 'bikes');
+  const dbRef = ref(rtdb);
   
   try {
-    const snapshot = await getDocs(bikesCollection);
-    return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Bike));
-  } catch (error: any) {
-    if (error.code === 'permission-denied') {
-      const permissionError = new FirestorePermissionError({
-        path: bikesCollection.path,
-        operation: 'list',
-      });
-      errorEmitter.emit('permission-error', permissionError);
+    const snapshot = await get(child(dbRef, 'bikes'));
+    if (snapshot.exists()) {
+      const bikesObject = snapshot.val();
+      return Object.keys(bikesObject).map(key => ({
+        id: key,
+        ...bikesObject[key]
+      }));
     } else {
-        console.error("An unexpected error occurred in getBikes:", error);
+      return [];
     }
+  } catch (error: any) {
+    console.error("An unexpected error occurred in getBikes:", error);
+    // In a real app, you might want to handle different error types, 
+    // including permission errors, although RTDB's error objects are different from Firestore's.
     return []; // Return empty array on error
   }
 };

@@ -3,14 +3,12 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { collection, getDocs, writeBatch, doc, addDoc } from 'firebase/firestore';
+import { ref, get, set, push } from 'firebase/database';
 
 import { detectOverdueBikes } from "@/ai/flows/overdue-bike-detection";
 import { getRentals } from "@/lib/data";
-import { db } from '@/firebase/config';
+import { rtdb } from '@/firebase/config';
 import { DUMMY_BIKES } from '@/lib/data';
-import { errorEmitter } from "@/firebase/error-emitter";
-import { FirestorePermissionError } from "@/firebase/errors";
 import { Bike } from "@/lib/types";
 
 export async function runOverdueBikeDetection() {
@@ -47,66 +45,52 @@ export async function lockBike(bikeId: string) {
 }
 
 export async function seedBikes() {
-  if (!db) {
-    return { success: false, error: "Firestore is not initialized." };
+  if (!rtdb) {
+    return { success: false, error: "Realtime Database is not initialized." };
   }
-  const bikesCollection = collection(db, 'bikes');
+  const bikesRef = ref(rtdb, 'bikes');
 
   try {
-    const snapshot = await getDocs(bikesCollection);
-    if (!snapshot.empty) {
+    const snapshot = await get(bikesRef);
+    if (snapshot.exists()) {
       return { success: true, message: "Database already seeded." };
     }
 
     console.log("Bikes collection is empty, seeding with dummy data...");
-    const batch = writeBatch(db);
-    DUMMY_BIKES.forEach(bike => {
-      const docRef = doc(bikesCollection); 
-      batch.set(docRef, bike);
+    const bikesToSeed: { [key: string]: Omit<Bike, 'id'> } = {};
+    DUMMY_BIKES.forEach((bike, index) => {
+      // Generate a unique key for each bike
+      const newBikeRef = push(bikesRef);
+      // Use set on the new ref to add the bike
+      set(newBikeRef, bike);
     });
     
-    await batch.commit();
     console.log(`Successfully seeded ${DUMMY_BIKES.length} bikes.`);
     
     revalidatePath("/admin");
     return { success: true, count: DUMMY_BIKES.length };
 
   } catch (error: any) {
-     if (error.code === 'permission-denied') {
-      const permissionError = new FirestorePermissionError({
-        path: 'bikes',
-        operation: 'write', 
-        requestResourceData: DUMMY_BIKES,
-      });
-      errorEmitter.emit('permission-error', permissionError);
-      // We still return an error message to be displayed in the toast
-      return { success: false, error: "Firestore permission denied. Could not seed database." };
-    }
     console.error("An unexpected error occurred during seeding:", error);
     return { success: false, error: "Failed to seed database due to an unexpected error." };
   }
 }
 
 export async function addBikeAction(bikeData: Omit<Bike, 'id'>) {
-    if (!db) {
-        return { success: false, error: "Firestore is not initialized." };
+    if (!rtdb) {
+        return { success: false, error: "Realtime Database is not initialized." };
     }
-    const bikesCollection = collection(db, 'bikes');
+    const bikesRef = ref(rtdb, 'bikes');
 
     try {
-        const docRef = await addDoc(bikesCollection, bikeData);
+        const newBikeRef = push(bikesRef);
+        await set(newBikeRef, bikeData);
+        const newBikeId = newBikeRef.key;
+
         revalidatePath('/admin');
-        return { success: true, newBike: { id: docRef.id, ...bikeData } };
+        // Return the full bike object including the new ID
+        return { success: true, newBike: { id: newBikeId, ...bikeData } };
     } catch (error: any) {
-        if (error.code === 'permission-denied') {
-            const permissionError = new FirestorePermissionError({
-                path: bikesCollection.path,
-                operation: 'create',
-                requestResourceData: bikeData,
-            });
-            errorEmitter.emit('permission-error', permissionError);
-            return { success: false, error: "Firestore permission denied. Could not add bike." };
-        }
         console.error("Error adding bike:", error);
         return { success: false, error: "Failed to add bike due to an unexpected error." };
     }

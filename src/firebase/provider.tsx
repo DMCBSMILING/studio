@@ -4,18 +4,18 @@ import {
   createContext,
   useContext,
   ReactNode,
-  useState,
-  useEffect,
 } from 'react';
 import type { FirebaseApp } from 'firebase/app';
 import type { Auth } from 'firebase/auth';
 import type { Firestore } from 'firebase/firestore';
+import type { Database } from 'firebase/database';
 import { FirebaseErrorListener } from '@/components/FirebaseErrorListener';
 
 export type FirebaseContextValue = {
   app: FirebaseApp | null;
   db: Firestore | null;
   auth: Auth | null;
+  rtdb: Database | null;
 };
 
 export const FirebaseContext = createContext<FirebaseContextValue | undefined>(
@@ -50,6 +50,10 @@ export function useFirebaseApp() {
 
 export function useFirestore() {
   return useFirebase()?.db;
+}
+
+export function useDatabase() {
+    return useFirebase()?.rtdb;
 }
 
 export function useAuth() {

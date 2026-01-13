@@ -1,41 +1,40 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import type {
-  Query,
-  DocumentData,
-  QuerySnapshot,
-} from 'firebase/firestore';
-import { onSnapshot } from 'firebase/firestore';
-import { errorEmitter } from '@/firebase/error-emitter';
-import {
-  FirestorePermissionError,
-  type SecurityRuleContext,
-} from '@/firebase/errors';
+import type { DatabaseReference } from 'firebase/database';
+import { onValue } from 'firebase/database';
 
-export function useCollection<T = DocumentData>(query: Query<T> | null) {
-  const [snapshot, setSnapshot] = useState<QuerySnapshot<T> | null>(null);
+// This hook is now adapted for Realtime Database
+export function useCollection<T>(query: DatabaseReference | null) {
+  const [data, setData] = useState<T[] | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     if (!query) {
-      setSnapshot(null);
+      setData(null);
       setLoading(false);
       return;
     }
 
-    const unsubscribe = onSnapshot(
+    const unsubscribe = onValue(
       query,
       (snapshot) => {
-        setSnapshot(snapshot);
+        if (snapshot.exists()) {
+          const snapshotVal = snapshot.val();
+          const dataArray = Object.keys(snapshotVal).map(key => ({
+            id: key,
+            ...snapshotVal[key]
+          }));
+          setData(dataArray as T[]);
+        } else {
+          setData([]);
+        }
         setLoading(false);
       },
-      async (serverError) => {
-        const permissionError = new FirestorePermissionError({
-          path: (query as any)._query.path.segments.join('/'),
-          operation: 'list',
-        } satisfies SecurityRuleContext);
-        errorEmitter.emit('permission-error', permissionError);
+      (error) => {
+        // Basic error handling for RTDB.
+        // A more robust implementation could use a centralized error emitter like the Firestore version.
+        console.error("RTDB onValue error:", error);
         setLoading(false);
       }
     );
@@ -43,10 +42,5 @@ export function useCollection<T = DocumentData>(query: Query<T> | null) {
     return () => unsubscribe();
   }, [query]);
 
-  const data = snapshot?.docs.map((doc) => ({
-    id: doc.id,
-    ...doc.data(),
-  }));
-
-  return { data, loading, snapshot };
+  return { data, loading };
 }

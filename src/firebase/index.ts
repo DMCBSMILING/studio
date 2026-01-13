@@ -1,6 +1,7 @@
 import { getApp, getApps, initializeApp } from 'firebase/app';
 import { getAuth } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
+import { getDatabase } from 'firebase/database';
 
 import { firebaseConfig } from './config';
 
@@ -8,8 +9,9 @@ export function initializeFirebase() {
   const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
   const db = getFirestore(app);
   const auth = getAuth(app);
+  const rtdb = getDatabase(app);
 
-  return { app, db, auth };
+  return { app, db, auth, rtdb };
 }
 
 export {
@@ -21,6 +23,7 @@ export {
   useFirebaseApp,
   useFirestore,
   useAuth,
+  useDatabase,
 } from './provider';
 
 export { useCollection } from './firestore/use-collection';
