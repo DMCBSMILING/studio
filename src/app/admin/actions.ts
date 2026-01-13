@@ -84,7 +84,6 @@ export async function addBikeAction(formData: FormData) {
     revalidatePath("/dashboard");
     return { success: true, newBike: { id: docRef.id, ...newBike } };
   } catch (error: any) {
-    console.error("Error adding bike to Firestore: ", error);
     if (error.code === 'permission-denied') {
         const permissionError = new FirestorePermissionError({
           path: bikesCollection.path,
