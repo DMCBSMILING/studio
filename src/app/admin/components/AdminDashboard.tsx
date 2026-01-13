@@ -4,10 +4,13 @@
 import { useState, useEffect } from "react";
 import type { Bike, ParkingBay, Rental, User } from "@/lib/types";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Bike as BikeIcon, Users, MapPin, AlertTriangle } from 'lucide-react';
+import { Bike as BikeIcon, Users, AlertTriangle } from 'lucide-react';
 import { StatCard } from "@/components/common/StatCard";
 import { BikeManagementTable } from "./BikeManagementTable";
 import { OverdueBikesDetector } from "./OverdueBikesDetector";
+import { useCollection } from "@/firebase/firestore/use-collection";
+import { collection } from "firebase/firestore";
+import { useFirestore } from "@/firebase";
 
 type AdminDashboardProps = {
   bikes: Bike[];
@@ -18,16 +21,21 @@ type AdminDashboardProps = {
 
 export function AdminDashboard({ bikes: initialBikes, rentals, parkingBays, users }: AdminDashboardProps) {
   const [isClient, setIsClient] = useState(false);
+  const db = useFirestore();
+  const bikesQuery = db ? collection(db, 'bikes') : null;
+  const { data: bikes, loading: bikesLoading } = useCollection<Bike>(bikesQuery);
+
+  const bikeData = bikes || initialBikes;
 
   useEffect(() => {
     setIsClient(true);
   }, []);
 
   const stats = {
-    totalBikes: initialBikes.length,
-    available: initialBikes.filter(b => b.status === 'available').length,
-    rented: initialBikes.filter(b => b.status === 'rented').length,
-    maintenance: initialBikes.filter(b => b.status === 'maintenance' || b.status === 'locked').length,
+    totalBikes: bikeData.length,
+    available: bikeData.filter(b => b.status === 'available').length,
+    rented: bikeData.filter(b => b.status === 'rented').length,
+    maintenance: bikeData.filter(b => b.status === 'maintenance' || b.status === 'locked').length,
   };
   
   if (!isClient) {
@@ -53,7 +61,7 @@ export function AdminDashboard({ bikes: initialBikes, rentals, parkingBays, user
       </TabsContent>
 
       <TabsContent value="management" className="space-y-4">
-        <BikeManagementTable initialBikes={initialBikes} />
+        <BikeManagementTable initialBikes={bikeData} isLoading={bikesLoading} />
       </TabsContent>
 
       <TabsContent value="ai-detector" className="space-y-4">

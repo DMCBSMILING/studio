@@ -11,31 +11,35 @@ import { Lock, PlusCircle, Unlock } from "lucide-react";
 import { lockBike } from "../actions";
 import { useToast } from "@/hooks/use-toast";
 import { AddBikeDialog } from "./AddBikeDialog";
+import { doc, updateDoc } from "firebase/firestore";
+import { useFirestore } from "@/firebase";
+import { Skeleton } from "@/components/ui/skeleton";
 
 type BikeManagementTableProps = {
   initialBikes: Bike[];
+  isLoading: boolean;
 };
 
-export function BikeManagementTable({ initialBikes }: BikeManagementTableProps) {
-  const [bikes, setBikes] = useState(initialBikes);
+export function BikeManagementTable({ initialBikes, isLoading }: BikeManagementTableProps) {
+  const db = useFirestore();
   const [locking, setLocking] = useState<string | null>(null);
   const [isAddBikeOpen, setIsAddBikeOpen] = useState(false);
   const { toast } = useToast();
 
   const handleLockToggle = async (bikeId: string, currentStatus: Bike['status']) => {
+    if (!db) return;
     setLocking(bikeId);
     try {
-      // In a real app, the action would also unlock.
+      const newStatus = currentStatus === 'locked' ? 'available' : 'locked';
       const actionText = currentStatus === 'locked' ? 'Unlocked' : 'Locked';
-      
-      // We only call a "lock" action for demo purposes
-      await lockBike(bikeId);
 
-      setBikes(prevBikes =>
-        prevBikes.map(b =>
-          b.id === bikeId ? { ...b, status: currentStatus === 'locked' ? 'available' : 'locked' } : b
-        )
-      );
+      // We call a "lock" server action for demo purposes which simulates a command,
+      // but we will update the status directly in Firestore here for reactivity.
+      await lockBike(bikeId); 
+      
+      const bikeRef = doc(db, 'bikes', bikeId);
+      await updateDoc(bikeRef, { status: newStatus });
+
       toast({
         title: "Success",
         description: `Bike ${bikeId} has been ${actionText.toLowerCase()}.`,
@@ -62,7 +66,8 @@ export function BikeManagementTable({ initialBikes }: BikeManagementTableProps) 
   };
 
   const onBikeAdded = (newBike: Bike) => {
-    setBikes(prevBikes => [newBike, ...prevBikes]);
+    // The UI will update automatically thanks to the realtime listener,
+    // so we just need to close the dialog.
     setIsAddBikeOpen(false);
   };
 
@@ -91,7 +96,17 @@ export function BikeManagementTable({ initialBikes }: BikeManagementTableProps) 
               </TableRow>
             </TableHeader>
             <TableBody>
-              {bikes.map(bike => (
+              {isLoading ? (
+                Array.from({ length: 5 }).map((_, i) => (
+                  <TableRow key={i}>
+                    <TableCell><Skeleton className="h-5 w-24" /></TableCell>
+                    <TableCell><Skeleton className="h-5 w-16" /></TableCell>
+                    <TableCell><Skeleton className="h-5 w-8" /></TableCell>
+                    <TableCell><Skeleton className="h-5 w-28" /></TableCell>
+                    <TableCell className="text-right"><Skeleton className="h-8 w-8 inline-block" /></TableCell>
+                  </TableRow>
+                ))
+              ) : initialBikes.map(bike => (
                 <TableRow key={bike.id}>
                   <TableCell className="font-medium">{bike.id}</TableCell>
                   <TableCell>
@@ -104,7 +119,7 @@ export function BikeManagementTable({ initialBikes }: BikeManagementTableProps) 
                       variant="ghost"
                       size="icon"
                       onClick={() => handleLockToggle(bike.id, bike.status)}
-                      disabled={locking === bike.id}
+                      disabled={locking === bike.id || (bike.status !== 'locked' && bike.status !== 'available')}
                     >
                       {bike.status === 'locked' ? <Unlock className="h-4 w-4" /> : <Lock className="h-4 w-4" />}
                       <span className="sr-only">{bike.status === 'locked' ? 'Unlock' : 'Lock'} Bike</span>
